@@ -3,10 +3,11 @@
 Escena compatible con Blender 3.6/4.2, sin complementos ni recursos de pago.
 Render final: Blender 3.6 Eevee mediante render-boutique-film.py.
 Ejemplo: blender -b --python scripts/render-boutique.py -- --scene-only
-La animación se guarda fuera de los assets publicados, en output/.
+La animación se guarda fuera de los assets publicados, en by-jers-output/ (o JERS_OUTPUT_DIR).
 """
 import argparse
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -15,7 +16,8 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'output' / 'boutique'
+OUTPUT_ROOT = Path(os.environ.get('JERS_OUTPUT_DIR', ROOT.parent / 'by-jers-output'))
+OUT = OUTPUT_ROOT / 'boutique'
 OUT.mkdir(parents=True, exist_ok=True)
 parser = argparse.ArgumentParser()
 parser.add_argument('--preview', action='store_true')

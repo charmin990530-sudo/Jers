@@ -29,7 +29,7 @@ StartLimitIntervalSec=120
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/env node backend/src/app.js
+ExecStart=/usr/bin/env node src/app.js
 WorkingDirectory=REPLACE_WITH_PROJECT_PATH
 
 Restart=always

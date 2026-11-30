@@ -1,10 +1,12 @@
 """Render final Eevee con GPU NVIDIA: 10 segundos, 241 fotogramas originales."""
 from pathlib import Path
+import os
 import bpy
 import gpu
 
 root = Path(__file__).resolve().parents[1]
-out = root / 'output' / 'boutique'
+output_root = Path(os.environ.get('JERS_OUTPUT_DIR', root.parent / 'by-jers-output'))
+out = output_root / 'boutique'
 frames = out / 'frames'
 frames.mkdir(exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(out / 'jers-boutique.blend'))

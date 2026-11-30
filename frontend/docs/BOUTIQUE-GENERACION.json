@@ -29,7 +29,7 @@
     "width": 720,
     "height": 960
   },
-  "originalScene": "output/boutique/jers-boutique.blend (local, no publicado)",
+  "originalScene": "../by-jers-output/boutique/jers-boutique.blend (local, no publicado)",
   "externalGenerationServices": [],
   "thirdPartyPaidAssets": [],
   "artifacts": [
