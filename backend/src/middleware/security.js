@@ -111,9 +111,6 @@ const esMismoServidor = (origin, req) => {
 
 const originGuard = (req, res, next) => {
   if (SAFE_METHODS.has(req.method)) return next();
-  if (req.get('sec-fetch-site') === 'cross-site') {
-    return reject(res, 403, ErrorCodes.ORIGIN_NOT_ALLOWED, 'Origen no permitido');
-  }
   const origin = req.get('origin');
   const referer = req.get('referer');
   const refererOrigin = referer ? (() => {
