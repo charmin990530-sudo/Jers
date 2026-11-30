@@ -38,6 +38,15 @@ testem.log
 /typings
 __screenshots__/
 
+# Configuración local
+.env
+.env.*
+!.env.example
+
+# Estado local de despliegue y herramientas
+.vercel/
+.playwright-cli/
+
 # System files
 .DS_Store
 Thumbs.db

@@ -151,5 +151,5 @@ como usuario `node`. Define `HOST=0.0.0.0` (la imagen ya lo hace) y una
 
 ## Licencias
 
-Dependencias con licencias permisivas (MIT/ISC/Apache-2.0). El aviso de
-terceros del frontend está en `../frontend/THIRD_PARTY_NOTICES.md`.
+Dependencias con licencias permisivas (MIT/ISC/Apache-2.0). El detalle está en
+`package-lock.json` y en los `LICENSE` de cada paquete instalado.
