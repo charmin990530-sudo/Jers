@@ -43,10 +43,10 @@
           <p class="muted">Las seis categorías de maquillaje y cabello ya están creadas. Puedes editar su descripción, orden y visibilidad en la lista.</p>
         } @else {
           <div class="fields">
-            <label class="field wide">Nombre
+            <label class="field wide" for="nombreEntidad">Nombre
               @if (seccion() === 'categorias') {
-                <select name="nombreEntidad" [(ngModel)]="entidad.nombre" required [disabled]="!!editandoId()"><option value="">Selecciona una categoría</option>@for (nombre of (editandoId() ? categoriasPermitidas : categoriasNuevas()); track nombre) { <option [value]="nombre">{{ nombre }}</option> }</select>
-              } @else { <input name="nombreEntidad" [(ngModel)]="entidad.nombre" required minlength="2" maxlength="100" /> }
+                <select id="nombreEntidad" name="nombreEntidad" [(ngModel)]="entidad.nombre" required [disabled]="!!editandoId()"><option value="">Selecciona una categoría</option>@for (nombre of (editandoId() ? categoriasPermitidas : categoriasNuevas()); track nombre) { <option [value]="nombre">{{ nombre }}</option> }</select>
+              } @else { <input id="nombreEntidad" name="nombreEntidad" [(ngModel)]="entidad.nombre" required minlength="2" maxlength="100" /> }
             </label>
             <label class="field wide">Descripción<textarea name="descripcionEntidad" [(ngModel)]="entidad.descripcion" [maxlength]="seccion() === 'categorias' ? 200 : 300" rows="3"></textarea></label>
             <label class="field">Orden<input type="number" name="orden" [(ngModel)]="entidad.orden" required min="0" step="1" /></label>
