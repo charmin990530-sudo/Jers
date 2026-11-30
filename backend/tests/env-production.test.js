@@ -123,7 +123,7 @@ describe('Regresiones de configuración de la auditoría integral', () => {
     const script = `const {default:request}=await import('supertest');const {app}=await import(${JSON.stringify(appUrl)});
       const response=await request(app).get('/api/products');console.log(JSON.stringify({status:response.status,body:response.body}));`;
     const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
-      cwd: join(__dirname, '../..'), env: { ...env, RATE_LIMIT_STORE: 'memory' }, stdio: 'pipe', timeout: 15000,
+      cwd: join(__dirname, '..'), env: { ...env, RATE_LIMIT_STORE: 'memory' }, stdio: 'pipe', timeout: 15000,
     });
     const result = JSON.parse(output.toString());
     expect(result.status).toBe(503);

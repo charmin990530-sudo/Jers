@@ -59,8 +59,8 @@ describe('Auditoría integral: regresiones de seguridad y privacidad', () => {
 
   it('un token antiguo sin versión no deja colgada la autenticación opcional', () => {
     const authUrl=new URL('../src/middleware/auth.js',import.meta.url).href;
-    const jwtUrl=new URL('../../node_modules/jsonwebtoken/index.js',import.meta.url).href;
-    const script=`const {optionalAuth}=await import(${JSON.stringify(authUrl)});const {default:jwt}=await import(${JSON.stringify(jwtUrl)});let calls=0;await optionalAuth({cookies:{token:jwt.sign({id:'507f1f77bcf86cd799439011'},process.env.JWT_SECRET)}},{},()=>calls++);if(calls!==1)process.exit(1);console.log('OK');`;
+    const token=jwt.sign({id:'507f1f77bcf86cd799439011'},'x'.repeat(64));
+    const script=`const {optionalAuth}=await import(${JSON.stringify(authUrl)});let calls=0;await optionalAuth({cookies:{token:${JSON.stringify(token)}}},{},()=>calls++);if(calls!==1)process.exit(1);console.log('OK');`;
     const output=execFileSync(process.execPath,['--input-type=module','-e',script],{env:{...process.env,NODE_ENV:'development',JWT_SECRET:'x'.repeat(64),JWT_COOKIE_NAME:'token'},timeout:10000,stdio:'pipe'});
     expect(output.toString().trim()).toBe('OK');
   });
