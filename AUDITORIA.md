@@ -308,3 +308,13 @@ docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
 Resultados de esta ejecución: frontend 100/100, backend 390/390, contrato 3/3,
 smoke 24/24 (28/28 con login), gitleaks 0 fugas, Compose con tres servicios
 `healthy`.
+
+## Actualización posterior a la auditoría
+
+- Se añadió el número de WhatsApp `311 433 35 61` (enlace `wa.me/573114333561`)
+  y el correo `charmin990530@gmail.com` en el pie y en la página de contacto.
+- Se corrigió la idempotencia bajo concurrencia de pedidos: la segunda petición
+  ahora espera a que aparezca el pedido creado por la primera y devuelve `200`.
+- Verificación repetida tras los cambios: backend 390/390, frontend 100/100,
+  lint y typecheck en verde, smoke 24/24, Playwright sin errores de consola.
+- Gitleaks sigue sin fugas.

@@ -105,12 +105,12 @@ const buscarPedidoPorClave = (usuario, idempotencyKey) =>
  *.commit() o no commit() falla, el pedido no existira nunca y se devuelve el
  * error original tras el ultimo intento.
  */
-const buscarPedidoPorClaveConEspera = async (usuario, idempotencyKey, intentos = 4) => {
+const buscarPedidoPorClaveConEspera = async (usuario, idempotencyKey, intentos = 20) => {
   for (let i = 0; i < intentos; i++) {
     const order = await buscarPedidoPorClave(usuario, idempotencyKey);
     if (order) return order;
     if (i < intentos - 1) {
-      await new Promise(resolve => setTimeout(resolve, 60 * (i + 1)));
+      await new Promise(resolve => setTimeout(resolve, 100));
     }
   }
   return null;

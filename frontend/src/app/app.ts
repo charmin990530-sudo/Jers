@@ -23,6 +23,8 @@ export class App {
   readonly enBienvenida = signal(this.esBienvenida(this.router.url));
   readonly anio = new Date().getFullYear();
   readonly whatsappUrl = 'https://wa.me/573114333561';
+  readonly correoContacto = 'charmin990530@gmail.com';
+  readonly correoUrl = 'mailto:charmin990530@gmail.com';
 
   constructor() {
     this.requestSession();
