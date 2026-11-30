@@ -278,7 +278,7 @@ const createRateLimiter = (windowMs, max, message, code, store = undefined, skip
 // quedaba sin productos. Los estaticos los sirve Express con cache de
 // immutable, no necesitan limite.
 const noEsEstatico = req => {
-  if (req.path === '/api/health') return false;
+  if (req.path === '/api/health' || req.path === '/health') return false;
   return !req.path.startsWith('/api');
 };
 
@@ -359,7 +359,7 @@ const healthConDetalle = req => {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 
-app.get('/api/health', (req, res) => {
+const healthHandler = (req, res) => {
   const conDetalle = healthConDetalle(req);
   // Sin token en producción no se expone NADA además del success/timestamp:
   // antes el fallback `environment` filtraba NODE_ENV a cualquier sonda anónima.
@@ -376,7 +376,12 @@ app.get('/api/health', (req, res) => {
       ...(configError ? { configError: redactConfig(configError.message) } : {}),
     } : {}),
   });
-});
+};
+
+// `/health` es el alias corto para sondas y balanceadores; `/api/health` se
+// conserva porque el frontend y los monitores ya lo usan.
+app.get('/api/health', healthHandler);
+app.get('/health', healthHandler);
 
 // CSP Report endpoint (si está habilitado)
 if (CSP_REPORT_ONLY && CSP_REPORT_URI) {

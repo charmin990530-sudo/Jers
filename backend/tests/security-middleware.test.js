@@ -88,4 +88,12 @@ describe('Central security middleware', () => {
       .set('Origin', origin)
       .expect(405);
   });
+
+  it('expone /health y /api/health sin sesión', async () => {
+    for (const path of ['/health', '/api/health']) {
+      const response = await request(app).get(path).expect(200);
+      expect(response.body.success).toBe(true);
+      expect(typeof response.body.timestamp).toBe('string');
+    }
+  });
 });

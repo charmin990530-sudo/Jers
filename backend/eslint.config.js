@@ -12,7 +12,7 @@ const rules = {
 };
 
 export default [
-  { ignores: ['node_modules/**', '**/node_modules/**', 'frontend/public/**', 'frontend/angular/dist/**', '**/coverage/**', 'thunder-tests/**', 'output/**', '.vercel/**', '.agents/**', '.codex/**', '.aws/**'] },
+  { ignores: ['node_modules/**', '**/node_modules/**', '**/coverage/**', 'thunder-tests/**', '.vercel/**', '.agents/**', '.codex/**', '.aws/**'] },
   js.configs.recommended,
   {
     files: ['src/**/*.js', 'api/**/*.js', 'scripts/**/*.mjs'],
