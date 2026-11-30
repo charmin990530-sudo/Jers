@@ -67,4 +67,3 @@ export const connectDB = async ({ allowRetry = false } = {}) => {
   }
 };
 
-export default connectDB;

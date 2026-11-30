@@ -11,7 +11,7 @@ export type CategoryId = 'labios' | 'sombras' | 'rubor' | 'delineado';
 export type ModeId = 'libre' | 'natural' | 'noche' | 'editorial';
 export interface MakeupOption { category: CategoryId; shade: string; intensity: number; }
 export interface MakeupStep { category: CategoryId; shades: string[]; min: number; max: number; instruction: string; }
-export interface Challenge { id: ModeId; name: string; subtitle: string; description: string; steps: MakeupStep[]; }
+interface Challenge { id: ModeId; name: string; subtitle: string; description: string; steps: MakeupStep[]; }
 interface Rules {
   version: number;
   categories: { id: CategoryId; name: string; hint: string; shades: string[] }[];
@@ -22,7 +22,7 @@ export const RULES = source as Rules;
 export const LOOK_KEY = 'by-jers.studio.look.v1';
 export interface SavedLook { version: 1; mode: ModeId; options: MakeupOption[]; }
 
-export function validOption(value: unknown): value is MakeupOption {
+function validOption(value: unknown): value is MakeupOption {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const v = value as Record<string, unknown>;
   if (Object.keys(v).sort().join(',') !== 'category,intensity,shade') return false;
