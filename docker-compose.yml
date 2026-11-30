@@ -1,0 +1,59 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 3000
+      MONGODB_URI: mongodb://mongo:27017/by-jers
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+      JWT_ISSUER: by-jers-api
+      JWT_AUDIENCE: by-jers-store
+      JWT_EXPIRES_IN: 7d
+      JWT_COOKIE_NAME: token
+      SESSION_EXPIRES_IN: 1d
+      REMEMBER_ME_EXPIRES_IN: 30d
+      ADMIN_SESSION_EXPIRES_IN: 1h
+      FRONTEND_URL: http://localhost:8080
+      FRONTEND_ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      API_ORIGIN: http://localhost:3000
+      COOKIE_SECURE: "false"
+      COOKIE_SAME_SITE: lax
+      RATE_LIMIT_STORE: memory
+      REDIS_ENABLED: "false"
+      EMAIL_ENABLED: "false"
+      SECRETS_FROM_ENV: "false"
+      SERVE_STATIC: "false"
+      TRUST_PROXY_HOPS: 0
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:3000}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  mongo-data:

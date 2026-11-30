@@ -38,7 +38,7 @@ jobs:
         run: npm ci --include=dev --no-audit --prefix backend && npm ci --include=dev --no-audit --prefix frontend
 
       - name: Lint and type-check
-        run: npm run lint --prefix backend && npm run typecheck --prefix frontend && node --test scripts/deployment-audit.test.mjs
+        run: npm run lint --prefix backend && npm run lint --prefix frontend && npm run typecheck --prefix frontend && node --test scripts/deployment-audit.test.mjs
 
       - name: Run backend and Angular tests
         run: npm test --prefix backend -- --runInBand && npm test --prefix frontend
