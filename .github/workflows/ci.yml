@@ -24,8 +24,8 @@ jobs:
           node-version: 22.x
           cache: npm
           cache-dependency-path: |
-            package-lock.json
-            frontend/angular/package-lock.json
+            backend/package-lock.json
+            frontend/package-lock.json
 
       - name: Check repository secrets
         run: |
@@ -35,13 +35,13 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git . --redact --no-banner --log-opts=--all
 
       - name: Install dependencies
-        run: npm ci --include=dev --no-audit && npm ci --include=dev --no-audit --prefix frontend/angular
+        run: npm ci --include=dev --no-audit --prefix backend && npm ci --include=dev --no-audit --prefix frontend
 
       - name: Lint and type-check
-        run: npm run check
+        run: npm run lint --prefix backend && npm run typecheck --prefix frontend && node --test scripts/deployment-audit.test.mjs
 
       - name: Run backend and Angular tests
-        run: npm test
+        run: npm test --prefix backend -- --runInBand && npm test --prefix frontend
         env:
           NODE_ENV: test
           TZ: UTC
@@ -49,14 +49,14 @@ jobs:
 
       # El balance diario también debe funcionar con el proceso en hora Colombia.
       - name: Run backend tests in Colombia timezone
-        run: npm run test:backend
+        run: npm test --prefix backend -- --runInBand
         env:
           NODE_ENV: test
           TZ: America/Bogota
           JWT_SECRET: test-secret-key-for-ci-pipeline-only-not-for-production-use-1234567890
 
       - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=low && npm audit --omit=dev --audit-level=low --prefix frontend/angular
+        run: npm audit --omit=dev --audit-level=low --prefix backend && npm audit --omit=dev --audit-level=low --prefix frontend
 
       - name: Build static files
-        run: npm run build:static
+        run: npm run build --prefix frontend

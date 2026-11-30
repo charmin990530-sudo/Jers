@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { z } from 'zod';
 
-export const makeupRules = JSON.parse(fs.readFileSync(new URL('../../../shared/makeup-rules.json', import.meta.url), 'utf8'));
+export const makeupRules = JSON.parse(fs.readFileSync(new URL('../data/makeup-rules.json', import.meta.url), 'utf8'));
 export const categoryIds = makeupRules.categories.map(c => c.id);
 export const challengeIds = ['libre', ...makeupRules.challenges.map(c => c.id)];
 export const categorySchema = z.enum(categoryIds);

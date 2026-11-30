@@ -13,7 +13,7 @@
 # Se ven los logs: journalctl --user -u by-jers-dev -f
 
 [Unit]
-Description=By Jers - tienda (Express: sitio estatico + API)
+Description=By Jers - API Express
 Documentation=file://%h/.config/systemd/user/by-jers-dev.service
 # MongoDB local se administra como servicio del sistema. Si está apagado, By Jers arranca
 # igual: la API responde 503 DATABASE_UNAVAILABLE y reintenta en cada peticion,
@@ -29,9 +29,6 @@ StartLimitIntervalSec=120
 
 [Service]
 Type=simple
-# Se regenera frontend/public/ antes de arrancar, igual que `npm start`. Asi lo
-# servido nunca queda desfasado del fuente.
-ExecStartPre=/usr/bin/env npm run build:static
 ExecStart=/usr/bin/env node backend/src/app.js
 WorkingDirectory=REPLACE_WITH_PROJECT_PATH
 

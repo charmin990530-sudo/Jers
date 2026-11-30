@@ -3,7 +3,6 @@ node_modules
 .git
 .gitignore
 .vercel
-frontend/public
 backend/.env
 backend/.env.*
 .env
@@ -21,9 +20,9 @@ output
 .codex
 .aws
 docs
-frontend/angular/.angular
-frontend/angular/dist
-frontend/angular/coverage
+frontend/.angular
+frontend/dist
+frontend/coverage
 **/*.spec.ts
 **/.env
 **/.env.*

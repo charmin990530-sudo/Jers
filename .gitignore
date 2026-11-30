@@ -11,9 +11,8 @@ cookies.txt
 
 # Dependencias y salidas generadas
 node_modules/
-frontend/public/
-frontend/angular/dist/
-frontend/angular/.angular/
+frontend/dist/
+frontend/.angular/
 coverage/
 output/
 *.log

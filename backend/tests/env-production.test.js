@@ -147,7 +147,7 @@ describe('Regresiones de configuración de la auditoría integral', () => {
 });
 
 test('el handler serverless no expone errores de arranque y prohíbe caché',()=>{
-  const handlerUrl=new URL('../../api/index.js',import.meta.url).href;
+  const handlerUrl=new URL('../api/index.js',import.meta.url).href;
   const script=`const {default:handler}=await import(${JSON.stringify(handlerUrl)});let status,body,headers={};await handler({url:'/api?path=health',query:{path:'health'}},{setHeader:(k,v)=>headers[k]=v,status:s=>{status=s;return {json:b=>{body=b}}}});console.log(JSON.stringify({status,body,headers}));`;
   const output=execFileSync(process.execPath,['--input-type=module','-e',script],{env:{...process.env,NODE_ENV:'production',JWT_SECRET:''},timeout:10000,stdio:'pipe'});
   const result=JSON.parse(output.toString());expect(result.status).toBe(503);expect(result.body.error.code).toBe('API_NOT_CONFIGURED');expect(result.headers['Cache-Control']).toBe('no-store');expect(JSON.stringify(result.body)).not.toMatch(/JWT_SECRET|MONGODB_URI|\/home\/|stack|revisar/);

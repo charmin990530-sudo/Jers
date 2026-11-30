@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import handler from '../../api/index.js';
+import handler from '../api/index.js';
 
 describe('Adaptador serverless', () => {
   it('rechaza subrutas manipuladas con el mismo contrato de error que Express', async () => {

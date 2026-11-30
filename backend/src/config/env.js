@@ -243,7 +243,7 @@ export const SENTRY_TRACES_SAMPLE_RATE = tracesRaw;
 // ==========================================
 // `SERVE_STATIC=false` sirve la API sin el sitio. Lo lee `app.js` directamente de
 // `process.env` sin pasar por aquí, así que no tenía validación ni documentación.
-export const SERVE_STATIC = process.env.SERVE_STATIC !== 'false';
+export const SERVE_STATIC = process.env.SERVE_STATIC === 'true';
 // `true` reinicia el proceso en bucle si Mongo no responde al arrancar. El modo
 // por defecto es NO hacerlo: la API se levanta igual y cada ruta que necesite la
 // base responde 503 y reintenta.
