@@ -1,0 +1,21 @@
+# Dependencias
+node_modules/
+
+# Configuración privada
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+cookies.txt
+
+# Salidas y cobertura
+coverage/
+dist/
+*.log
+
+# Estado local de herramientas
+.vercel/
+.DS_Store
