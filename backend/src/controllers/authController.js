@@ -29,6 +29,7 @@ import bcrypt from 'bcryptjs';
 import { User } from '../models/index.js';
 import { JWT_SECRET, JWT_ALGORITHM, JWT_ISSUER, JWT_AUDIENCE, JWT_EXPIRES_IN, SESSION_EXPIRES_IN, REMEMBER_ME_EXPIRES_IN, ADMIN_SESSION_EXPIRES_IN, getDurationMs, JWT_COOKIE_NAME, COOKIE_SECURE, COOKIE_SAME_SITE, FRONTEND_URL, EMAIL_ENABLED } from '../config/env.js';
 import { sendPasswordResetEmail, sendDuplicateRegistrationEmail, sendWelcomeEmail, sendVerificationEmail } from '../services/emailService.js';
+import { verifyFirebaseIdToken } from '../services/firebaseAdmin.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { ErrorCodes } from '../middleware/apiError.js';
 
@@ -232,6 +233,80 @@ export const login = asyncHandler(async (req, res, next) => {
   }
 
   await sendTokenResponse(user, 200, res, 'Inicio de sesión exitoso', rememberMe === true);
+});
+
+/**
+ * POST /api/auth/firebase
+ * Firebase verifica Google o teléfono+OTP; nuestra API verifica el ID token,
+ * enlaza/crea usuario en MongoDB y emite la misma cookie de sesión propia.
+ */
+export const firebaseLogin = asyncHandler(async (req, res) => {
+  const { idToken, aceptoTerminos, aceptoPrivacidad } = req.body;
+  const decoded = await verifyFirebaseIdToken(idToken);
+  const provider = decoded.firebase?.sign_in_provider;
+  const email = typeof decoded.email === 'string' ? decoded.email.toLowerCase().trim() : undefined;
+  const telefono = typeof decoded.phone_number === 'string' ? decoded.phone_number.trim() : undefined;
+
+  const identidades = [{ firebaseUid: decoded.uid }];
+  if (email) identidades.push({ email });
+  if (telefono) identidades.push({ telefono });
+
+  let user = await User.findOne({ $or: identidades });
+
+  if (!user) {
+    if (!aceptoTerminos || !aceptoPrivacidad) {
+      throw new AppError('Acepta los términos y la privacidad para crear la cuenta', 403, ErrorCodes.FIREBASE_ACCOUNT_REQUIRED);
+    }
+
+    const displayName = typeof decoded.name === 'string' ? decoded.name.trim() : '';
+    const [nombre = 'Cliente', ...resto] = displayName.split(/\s+/).filter(Boolean);
+    const crear = {
+      nombre: (nombre || 'Cliente').slice(0, 50),
+      apellido: resto.join(' ').slice(0, 50),
+      firebaseUid: decoded.uid,
+      authProviders: [provider],
+      aceptoTerminos: true,
+      aceptoPrivacidad: true,
+      fechaAceptacionTerminos: new Date(),
+      fechaAceptacionPrivacidad: new Date(),
+      emailVerificado: provider === 'google.com' && decoded.email_verified === true,
+      telefonoVerificado: provider === 'phone',
+    };
+    if (email) crear.email = email;
+    if (telefono) crear.telefono = telefono;
+
+    try {
+      user = await User.create(crear);
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      user = await User.findOne({ $or: identidades });
+      if (!user) throw error;
+    }
+  }
+
+  const providers = new Set([...(user.authProviders || []), provider].filter(Boolean));
+  const actualizar = {
+    firebaseUid: decoded.uid,
+    authProviders: [...providers],
+    ultimoAcceso: new Date(),
+  };
+
+  if (email && provider === 'google.com' && decoded.email_verified === true) {
+    actualizar.email = email;
+    actualizar.emailVerificado = true;
+  }
+  if (telefono && provider === 'phone') {
+    actualizar.telefono = telefono;
+    actualizar.telefonoVerificado = true;
+  }
+
+  await User.findByIdAndUpdate(user._id, actualizar);
+  const actualizado = await User.findById(user._id);
+  if (!actualizado || !actualizado.activo) {
+    throw new AppError('Usuario no encontrado o inactivo', 401, ErrorCodes.USER_NOT_FOUND);
+  }
+
+  await sendTokenResponse(actualizado, 200, res, 'Inicio de sesión correcto', false);
 });
 
 /**

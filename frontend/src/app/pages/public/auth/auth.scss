@@ -217,6 +217,20 @@
   cursor: wait;
 }
 
+.firebase-auth {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+
+.cardbtn.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
 @media (max-width: 560px) {
   .auth {
     padding: var(--space-8) var(--space-3);

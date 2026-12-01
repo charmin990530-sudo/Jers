@@ -213,7 +213,7 @@ export class ApiService {
                 const title = /^\/admin\/(?:productos|categorias|marcas|contactos|solicitudes-datos)(?:\/|$)/.test(endpoint)
                     || /^\/auth\/(?:profile|addresses)(?:\/|$)/.test(endpoint)
                     ? 'Los cambios se guardaron'
-                    : endpoint === '/auth/login' ? 'Inicio de sesión correcto'
+                    : endpoint === '/auth/login' || endpoint === '/auth/firebase' ? 'Inicio de sesión correcto'
                     : endpoint === '/auth/logout' ? 'Sesión cerrada'
                     : endpoint === '/auth/password' || endpoint === '/auth/reset-password' ? 'Contraseña actualizada'
                     : endpoint === '/auth/data-requests' ? 'Solicitud registrada'
@@ -273,6 +273,19 @@ export class ApiService {
 
     async login(credenciales: any): Promise<ApiResponse> {
         const r = await this.request('/auth/login', { method: 'POST', body: credenciales });
+        if (r.ok) {
+            this.expirada = false;
+            this.notificarSesion(r.data?.user ?? null);
+            void this.refrescarCarrito();
+        }
+        return r;
+    }
+
+    async firebaseLogin(idToken: string, aceptoTerminos: boolean, aceptoPrivacidad: boolean): Promise<ApiResponse> {
+        const r = await this.request('/auth/firebase', {
+            method: 'POST',
+            body: { idToken, aceptoTerminos, aceptoPrivacidad },
+        });
         if (r.ok) {
             this.expirada = false;
             this.notificarSesion(r.data?.user ?? null);

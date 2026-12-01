@@ -133,6 +133,13 @@ export const schemas = {
     rememberMe: z.boolean().optional().default(false),
   }),
 
+  // POST /api/auth/firebase
+  firebaseLogin: z.object({
+    idToken: z.string().min(20).max(5000),
+    aceptoTerminos: z.boolean().optional().default(false),
+    aceptoPrivacidad: z.boolean().optional().default(false),
+  }).strict(),
+
   // PATCH /api/auth/profile
   updateProfile: z.object({
     nombre: z.string().min(2).max(50).optional(),

@@ -13,6 +13,7 @@ import {
   getCsrfToken,
   resetPassword,
   verifyEmail,
+  firebaseLogin,
 } from '../controllers/authController.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
 import { validate, schemas, validateParams } from '../middleware/validation.js';
@@ -26,6 +27,7 @@ const router = Router();
 // ==========================================
 router.post('/register', validate(schemas.register), register);
 router.post('/login', validate(schemas.login), login);
+router.post('/firebase', validate(schemas.firebaseLogin), firebaseLogin);
 router.post('/logout', optionalAuth, logout);
 
 router.get('/csrf', getCsrfToken);

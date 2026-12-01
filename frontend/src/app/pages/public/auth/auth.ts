@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/services/api.service';
+import { FirebaseAuthService } from '../../../core/services/firebase-auth.service';
 import { mensajeError } from '../../../shared/utils/format';
 import { returnPath } from '../../../shared/utils/return-path';
 
@@ -17,6 +18,7 @@ export class Auth {
     private api = inject(ApiService);
     private route = inject(ActivatedRoute);
     private router = inject(Router);
+    readonly firebase = inject(FirebaseAuthService);
 
     readonly modo = signal<Modo>('login');
     readonly cargando = signal(false);
@@ -38,8 +40,18 @@ export class Auth {
     aceptoTerminos = false;
     aceptoPrivacidad = false;
 
+    // Firebase Authentication: Google y teléfono + OTP por SMS.
+    firebaseAcepto = false;
+    firebaseTelefono = '';
+    firebaseCodigo = '';
+    readonly firebaseSmsEnviado = signal(false);
+
     ngOnInit(): void {
         this.aplicarModo();
+    }
+
+    ngOnDestroy(): void {
+        this.firebase.limpiarRecaptcha();
     }
 
     /** El modo sale de la ruta, asi que la misma pantalla sirve para las cuatro. */
@@ -218,6 +230,74 @@ export class Auth {
         this.exito.set(true);
         this.aviso.set('Tu contraseña quedó actualizada. Entrando…');
         setTimeout(() => void this.router.navigateByUrl('/tienda'), 1200);
+    }
+
+    async iniciarConGoogle(): Promise<void> {
+        if (this.cargando()) return;
+        this.error.set(null);
+        this.cargando.set(true);
+        try {
+            const idToken = await this.firebase.iniciarConGoogle();
+            await this.completarFirebase(idToken);
+        } catch (error) {
+            this.error.set((error as Error)?.message || 'No se pudo iniciar sesión con Google.');
+            this.cargando.set(false);
+        }
+    }
+
+    async enviarCodigoSms(): Promise<void> {
+        this.error.set(null);
+        const telefono = this.firebaseTelefono.trim();
+        if (!/^\+[1-9]\d{6,14}$/.test(telefono)) {
+            this.error.set('Usa número internacional E.164, por ejemplo +573001234567.');
+            return;
+        }
+        if (!this.firebaseAcepto && !(this.aceptoTerminos && this.aceptoPrivacidad)) {
+            this.error.set('Acepta los términos y la privacidad para continuar.');
+            return;
+        }
+        this.cargando.set(true);
+        try {
+            await this.firebase.enviarCodigoSms(telefono, 'recaptcha-firebase');
+            this.firebaseSmsEnviado.set(true);
+            this.error.set(null);
+        } catch (error) {
+            this.error.set((error as Error)?.message || 'No se pudo enviar el SMS.');
+        } finally {
+            this.cargando.set(false);
+        }
+    }
+
+    async confirmarCodigoSms(): Promise<void> {
+        if (this.cargando()) return;
+        this.error.set(null);
+        if (!this.firebaseCodigo.trim()) {
+            this.error.set('Ingresa el código recibido por SMS.');
+            return;
+        }
+        this.cargando.set(true);
+        try {
+            const idToken = await this.firebase.confirmarCodigoSms(this.firebaseCodigo);
+            await this.completarFirebase(idToken);
+        } catch (error) {
+            this.error.set((error as Error)?.message || 'No se pudo verificar el código.');
+            this.cargando.set(false);
+        }
+    }
+
+    private async completarFirebase(idToken: string): Promise<void> {
+        const respuesta = await this.api.firebaseLogin(
+            idToken,
+            this.aceptoTerminos || this.firebaseAcepto,
+            this.aceptoPrivacidad || this.firebaseAcepto,
+        );
+        this.cargando.set(false);
+        if (!respuesta.ok) {
+            this.error.set(mensajeError(respuesta, 'No se pudo iniciar sesión con Firebase.'));
+            return;
+        }
+        this.exito.set(true);
+        this.irAlDestino();
     }
 
     private irAlDestino(): void {

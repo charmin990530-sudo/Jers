@@ -117,6 +117,45 @@
           }
         </button>
 
+        @if (modo() === 'login' || modo() === 'registro') {
+          <div class="firebase-auth">
+            @if (firebase.firebaseConfigured) {
+              <p class="nota">También puedes usar Google o verificar tu celular con SMS.</p>
+              <label class="check">
+                <input [(ngModel)]="firebaseAcepto" name="firebaseAcepto" type="checkbox" />
+                <span>Acepto los términos y la política de privacidad para crear o usar mi cuenta.</span>
+              </label>
+
+              <button type="button" class="cardbtn secondary" (click)="iniciarConGoogle()" [disabled]="cargando()">
+                Continuar con Google
+              </button>
+
+              <label class="campo">
+                <span>Celular con verificación SMS</span>
+                <input [(ngModel)]="firebaseTelefono" name="firebaseTelefono" autocomplete="tel" inputmode="tel" placeholder="+573001234567" />
+              </label>
+              <button type="button" class="cardbtn secondary" (click)="enviarCodigoSms()" [disabled]="cargando()">
+                Enviar código por SMS
+              </button>
+              <div id="recaptcha-firebase"></div>
+
+              @if (firebaseSmsEnviado()) {
+                <label class="campo">
+                  <span>Código SMS</span>
+                  <input [(ngModel)]="firebaseCodigo" name="firebaseCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8" />
+                </label>
+                <button type="button" class="cardbtn secondary" (click)="confirmarCodigoSms()" [disabled]="cargando()">
+                  Verificar código
+                </button>
+              }
+
+              <small>Firebase envía el SMS; en producción puede haber costo por mensaje. Un límite de 1 SMS/día no puede garantizarse si se salta esta interfaz.</small>
+            } @else {
+              <small>Firebase no está configurado; Google y SMS no están disponibles.</small>
+            }
+          </div>
+        }
+
         @if (modo() === 'recuperar') {
           <p class="nota">Te enviamos el enlace por correo. El enlace caduca en una hora.</p>
         }

@@ -41,15 +41,16 @@ const addressSchema = new mongoose.Schema({
 const userSchema = new mongoose.Schema({
   email: {
     type: String,
-    required: [true, 'El email es obligatorio'],
+    required: false,           // Login por teléfono/Firebase puede no tener email
     unique: true,              // Índice único automático en MongoDB
+    sparse: true,              // Varios usuarios pueden no tener email
     lowercase: true,           // Normaliza a minúsculas
     trim: true,                // Quita espacios
     match: [/^\S+@\S+\.\S+$/, 'Email inválido'], // Validación básica
   },
   password: {
     type: String,
-    required: [true, 'La contraseña es obligatoria'],
+    required: false,           // Google/Firebase no necesita contraseña local
     minlength: [8, 'La contraseña debe tener al menos 8 caracteres'],
     select: false,             // IMPORTANTE: No incluir en queries por seguridad
   },
@@ -90,8 +91,16 @@ const userSchema = new mongoose.Schema({
   fechaAceptacionPrivacidad: { type: Date },
   activo: { type: Boolean, default: true },      // Soft delete
   emailVerificado: { type: Boolean, default: false }, // Correo confirmado por el usuario
+  telefonoVerificado: { type: Boolean, default: false }, // Teléfono verificado por Firebase/OTP
   ultimoAcceso: { type: Date },                  // Tracking actividad
   tokenVersion: { type: Number, default: 0, min: 0 },
+
+  // --- Firebase Authentication ---
+  firebaseUid: { type: String, unique: true, sparse: true },
+  authProviders: { type: [String], default: [] }, // 'password' | 'google.com' | 'phone'
+  smsLastSentAt: { type: Date },                 // Último OTP solicitado (límite diario best-effort)
+  smsSentDate: { type: String },                 // YYYY-MM-DD
+  smsSentCount: { type: Number, default: 0, min: 0 },
 
   // --- Password Reset ---
   resetPasswordToken: { type: String, select: false },     // Token hash (no se devuelve)
