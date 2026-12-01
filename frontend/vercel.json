@@ -4,6 +4,10 @@
   "outputDirectory": "dist/angular/browser",
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://byjers-api.vercel.app/api/:path*"
+    },
+    {
       "source": "/estudio",
       "destination": "/index.html"
     },
