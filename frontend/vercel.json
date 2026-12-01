@@ -24,6 +24,18 @@
       "destination": "/index.html"
     },
     {
+      "source": "/privacidad",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/terminos",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reembolsos",
+      "destination": "/index.html"
+    },
+    {
       "source": "/contacto",
       "destination": "/index.html"
     },
@@ -97,6 +109,10 @@
     },
     {
       "source": "/reset-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verificar-correo",
       "destination": "/index.html"
     },
     {

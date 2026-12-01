@@ -72,7 +72,7 @@
     }
   </div>
 
-  <button class="menu-toggle" type="button" [attr.aria-expanded]="menuAbierto()" aria-label="Abrir menú" (click)="alternarMenu()">
+  <button class="menu-toggle" type="button" [attr.aria-expanded]="menuAbierto()" [attr.aria-label]="menuAbierto() ? 'Cerrar menú' : 'Abrir menú'" (click)="alternarMenu()">
     <span></span>
     <span></span>
   </button>
@@ -132,7 +132,7 @@
 
   <div class="footer-bottom">
     <span>© {{ anio }} By Jers. Todos los derechos reservados.</span>
-    <span><a routerLink="/privacidad">Privacidad y cookies</a> · <a routerLink="/privacidad#terminos">Términos</a> · <a routerLink="/privacidad#cookies">Cookies</a></span>
+    <span><a routerLink="/privacidad">Privacidad y cookies</a> · <a routerLink="/terminos">Términos y condiciones</a> · <a routerLink="/reembolsos">Reembolsos</a> · <a routerLink="/privacidad#cookies">Cookies</a></span>
     <span>Hecho con cuidado en Colombia.</span>
   </div>
 </footer>

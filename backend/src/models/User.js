@@ -89,6 +89,7 @@ const userSchema = new mongoose.Schema({
   fechaAceptacionTerminos: { type: Date },
   fechaAceptacionPrivacidad: { type: Date },
   activo: { type: Boolean, default: true },      // Soft delete
+  emailVerificado: { type: Boolean, default: false }, // Correo confirmado por el usuario
   ultimoAcceso: { type: Date },                  // Tracking actividad
   tokenVersion: { type: Number, default: 0, min: 0 },
 

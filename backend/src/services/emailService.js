@@ -272,6 +272,33 @@ export const sendNewOrderNotificationEmail = datos => {
   return sendEmail({ ...plantilla, to: EMAIL_FROM });
 };
 
+
+/**
+ * Correo de verificación de cuenta: el destinatario confirma su correo con un
+ * botón que abre la app. `verifyUrl` ya lleva el token firmado. Tras confirmar,
+ * se envía `sendWelcomeEmail`. El texto NO revela nada del estado de la cuenta.
+ */
+export const sendVerificationEmail = ({ to, nombre, verifyUrl }) => sendEmail({
+  to,
+  subject: 'Confirma tu correo para activar tu cuenta de By Jers',
+  text: [
+    `Hola ${nombre},`,
+    '',
+    'Creaste una cuenta en By Jers. Confirma que este correo es tuyo para dar más seguridad a tu cuenta.',
+    '',
+    `Confirma tu correo aquí: ${verifyUrl}`,
+    '',
+    'Si no fuiste tú, ignora este mensaje; la cuenta no se activará.',
+  ].join('\n'),
+  html: `
+    <p>Hola ${escapeHtml(nombre)},</p>
+    <p>Creaste una cuenta en <strong>By Jers</strong>. Confirma que este correo es tuyo para dar más seguridad a tu cuenta.</p>
+    <p><a href="${escapeHtml(verifyUrl)}" style="display:inline-block;padding:12px 20px;background:#7a2e3a;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">Confirmar mi correo</a></p>
+    <p>Si el botón no funciona, copia este enlace: <a href="${escapeHtml(verifyUrl)}">${escapeHtml(verifyUrl)}</a></p>
+    <p>Si no fuiste tú, ignora este mensaje; la cuenta no se activará.</p>
+  `,
+});
+
 export const sendWelcomeEmail = ({ to, nombre }) => sendEmail({
   to,
   subject: 'Bienvenido a By Jers',

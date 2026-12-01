@@ -32,7 +32,7 @@ export class App {
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((evento) => {
       if (evento instanceof NavigationEnd) {
         this.enBienvenida.set(this.esBienvenida(evento.urlAfterRedirects));
-        this.menuAbierto.set(false);
+        this.setMenu(false);
         this.menuCuenta.set(false);
         this.requestSession();
       }
@@ -50,7 +50,15 @@ export class App {
   }
 
   alternarMenu(): void {
-    this.menuAbierto.update((abierto) => !abierto);
+    this.setMenu(!this.menuAbierto());
+  }
+
+  private setMenu(abierto: boolean): void {
+    this.menuAbierto.set(abierto);
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('menu-open', abierto);
+      document.body.style.overflow = abierto ? 'hidden' : '';
+    }
   }
 
   alternarCuenta(): void {
@@ -63,7 +71,7 @@ export class App {
   }
 
   cerrarMenu(): void {
-    this.menuAbierto.set(false);
+    this.setMenu(false);
     this.menuCuenta.set(false);
   }
 

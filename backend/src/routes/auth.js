@@ -12,6 +12,7 @@ import {
   forgotPassword,
   getCsrfToken,
   resetPassword,
+  verifyEmail,
 } from '../controllers/authController.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
 import { validate, schemas, validateParams } from '../middleware/validation.js';
@@ -32,6 +33,7 @@ router.get('/csrf', getCsrfToken);
 // Password reset flow (públicas)
 router.post('/forgot-password', validate(schemas.forgotPassword), forgotPassword);
 router.post('/reset-password', validate(schemas.resetPassword), resetPassword);
+router.get('/verify-email', verifyEmail);
 
 // ==========================================
 // RUTAS PROTEGIDAS (requieren autenticación)

@@ -28,7 +28,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/index.js';
 import { JWT_SECRET, JWT_ALGORITHM, JWT_ISSUER, JWT_AUDIENCE, JWT_EXPIRES_IN, SESSION_EXPIRES_IN, REMEMBER_ME_EXPIRES_IN, ADMIN_SESSION_EXPIRES_IN, getDurationMs, JWT_COOKIE_NAME, COOKIE_SECURE, COOKIE_SAME_SITE, FRONTEND_URL, EMAIL_ENABLED } from '../config/env.js';
-import { sendPasswordResetEmail, sendDuplicateRegistrationEmail, sendWelcomeEmail } from '../services/emailService.js';
+import { sendPasswordResetEmail, sendDuplicateRegistrationEmail, sendWelcomeEmail, sendVerificationEmail } from '../services/emailService.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { ErrorCodes } from '../middleware/apiError.js';
 
@@ -44,6 +44,13 @@ const createToken = (userId, tokenVersion = 0, expiresIn = JWT_EXPIRES_IN) => jw
   { id: userId, ver: tokenVersion },
   JWT_SECRET,
   { expiresIn, algorithm: JWT_ALGORITHM, issuer: JWT_ISSUER, audience: JWT_AUDIENCE },
+);
+
+// Token de verificación de correo: distinto del token de sesión, sin cookie, vida corta.
+const createEmailVerificationToken = user => jwt.sign(
+  { sub: String(user._id), type: 'email-verification', email: user.email },
+  JWT_SECRET,
+  { expiresIn: '24h', algorithm: JWT_ALGORITHM },
 );
 
 /**
@@ -154,11 +161,13 @@ export const register = asyncHandler(async (req, res, next) => {
     if (error.code !== 11000) throw error;
   }
 
-  // El aviso de bienvenida es secundario: si falla, el registro ya quedó creado
-  // y la respuesta no cambia (evita enumeration y fallos intermitentes).
+  // Correo de verificación: secundario; si falla, el registro ya quedó creado y
+  // la respuesta no cambia (evita enumeration). El usuario queda sin verificar
+  // hasta pulsar el botón del correo (GET /api/auth/verify-email).
   if (usuarioCreado) {
-    void sendWelcomeEmail({ to: usuarioCreado.email, nombre: usuarioCreado.nombre }).catch(() => {
-      console.error('No se pudo enviar el correo de bienvenida');
+    const verifyUrl = `${String(FRONTEND_URL || '').replace(/\/+$/, '')}/verificar-correo?token=${encodeURIComponent(createEmailVerificationToken(usuarioCreado))}`;
+    void sendVerificationEmail({ to: usuarioCreado.email, nombre: usuarioCreado.nombre, verifyUrl }).catch(() => {
+      console.error('No se pudo enviar el correo de verificación');
     });
   }
 
@@ -166,6 +175,43 @@ export const register = asyncHandler(async (req, res, next) => {
   // con la que se acaba de registrarse es la única forma de distinguir el caso
   // real, y eso ya lo protege el límite de intentos del login.
   res.status(201).json({ success: true, message: MENSAJE });
+});
+
+/**
+ * GET /api/auth/verify-email?token=...
+ * Confirma el correo de una cuenta recién creada (token firmado, válido 24h).
+ * Público; no revela cuentas. La respuesta es clara para la página de retorno.
+ */
+export const verifyEmail = asyncHandler(async (req, res) => {
+  const token = String(req.query.token || '');
+  if (!token) return res.status(400).json({ success: false, message: 'Falta el token de verificación.' });
+
+  let payload;
+  try {
+    payload = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
+  } catch {
+    return res.status(400).json({ success: false, message: 'El enlace no es válido o ha expirado. Pide uno nuevo.' });
+  }
+
+  if (payload?.type !== 'email-verification') {
+    return res.status(400).json({ success: false, message: 'Token de verificación inválido.' });
+  }
+
+  const user = await User.findById(payload.sub);
+  if (!user) return res.status(400).json({ success: false, message: 'No se encontró la cuenta.' });
+  if (payload.email && String(payload.email).toLowerCase() !== String(user.email).toLowerCase()) {
+    return res.status(400).json({ success: false, message: 'El correo no coincide con la cuenta.' });
+  }
+
+  if (!user.emailVerificado) {
+    user.emailVerificado = true;
+    await user.save();
+    void sendWelcomeEmail({ to: user.email, nombre: user.nombre }).catch(() => {
+      console.error('No se pudo enviar el correo de bienvenida');
+    });
+  }
+
+  return res.status(200).json({ success: true, message: 'Correo verificado. Tu cuenta ya está activa.' });
 });
 
 /**

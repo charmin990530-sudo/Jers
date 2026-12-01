@@ -11,7 +11,10 @@ export const publicRoutes: Routes = [
   { path: 'looks', title: 'Lookbook | By Jers', loadComponent: () => import('../pages/public/looks/looks').then((m) => m.Looks) },
   { path: 'contacto', title: 'Contacto | By Jers', loadComponent: () => import('../pages/public/contacto/contacto').then(m => m.Contacto) },
   { path: 'privacidad', title: 'Privacidad y cookies | By Jers', loadComponent: () => import('../pages/public/privacidad/privacidad').then(m => m.Privacidad) },
+  { path: 'terminos', title: 'Términos y condiciones | By Jers', loadComponent: () => import('../pages/public/terminos/terminos').then(m => m.Terminos) },
+  { path: 'reembolsos', title: 'Política de reembolsos | By Jers', loadComponent: () => import('../pages/public/reembolsos/reembolsos').then(m => m.Reembolsos) },
   { path: 'register', title: 'Crear cuenta | By Jers', data: { modo: 'registro' }, loadComponent: () => import('../pages/public/auth/auth').then((m) => m.Auth) },
   { path: 'recuperar', title: 'Recuperar acceso | By Jers', data: { modo: 'recuperar' }, loadComponent: () => import('../pages/public/auth/auth').then((m) => m.Auth) },
   { path: 'reset-password', title: 'Nueva contraseña | By Jers', data: { modo: 'reset-password' }, loadComponent: () => import('../pages/public/auth/auth').then((m) => m.Auth) },
+  { path: 'verificar-correo', title: 'Verificar correo | By Jers', loadComponent: () => import('../pages/public/verificar-correo/verificar-correo').then((m) => m.VerificarCorreo) },
 ];

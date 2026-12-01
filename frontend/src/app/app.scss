@@ -54,8 +54,7 @@
   align-items: center;
   gap: clamp(1rem, 3vw, 2.5rem);
   padding: 0.8rem clamp(1rem, 4vw, 2.5rem);
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 
@@ -367,10 +366,17 @@
 
   .nav {
     position: fixed;
-    inset: 0 0 auto;
+    inset: 0;
     top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: var(--z-drawer);
-    min-height: 100dvh;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
@@ -429,10 +435,13 @@
     display: none;
   }
 
-  .menu-toggle {
+  .topbar .menu-toggle {
     display: block;
-    justify-self: end;
-    z-index: calc(var(--z-drawer) + 1);
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    justify-self: auto;
+    z-index: calc(var(--z-drawer) + 10);
   }
 
   .footer-grid {
@@ -461,7 +470,8 @@
 .topbar .nav { gap: 6px; }
 .topbar .nav > a { padding: 9px 15px; font-size: .7rem; font-weight: 500; letter-spacing: .01em; text-transform: none; border-bottom: 0; border-radius: 24px; }
 .topbar .nav > a.activo { background: #ffffff16; border: 1px solid #ffffff1f; }
-.topbar .brand, .topbar .menu-toggle { position: relative; z-index: 50; }
+.topbar .brand { position: relative; z-index: 50; }
+.topbar .menu-toggle { z-index: 50; }
 @media (max-width: 900px) {
   .topbar .nav { gap: 4px; }
   .topbar .nav > a { padding: 14px 18px; font-size: 1rem; }
@@ -469,3 +479,6 @@
 .footer h3, .footer .brand { color: var(--text); }
 .footer .brand-text small { color: var(--text-muted); }
 .footer-grid a:hover { color: var(--accent); }
+
+/* Menú móvil abierto: bloquear scroll del cuerpo */
+body.menu-open { overflow: hidden; }
