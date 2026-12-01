@@ -12,7 +12,7 @@
           <div class="fields">
             <label class="field">Tu nombre<input name="nombre" [(ngModel)]="nombre" required minlength="2" maxlength="100" autocomplete="name" /></label>
             <label class="field">Correo electrónico<input type="email" name="email" [(ngModel)]="email" required email autocomplete="email" /></label>
-            <label class="field wide">Teléfono (opcional)<input name="telefono" [(ngModel)]="telefono" pattern="[\d\s\-+()]{7,20}" maxlength="20" autocomplete="tel" inputmode="tel" /></label>
+            <label class="field wide">Teléfono (opcional)<input name="telefono" [(ngModel)]="telefono" pattern="[\d\s\-\+\(\)]{7,20}" maxlength="20" autocomplete="tel" inputmode="tel" /></label>
             <label class="field wide">¿Cómo podemos ayudarte?<textarea name="mensaje" [(ngModel)]="mensaje" required minlength="10" maxlength="2000" rows="5"></textarea><small>{{ mensaje.length }} / 2000 caracteres</small></label>
           </div>
           <label class="honey" aria-hidden="true">Sitio web<input name="website" [(ngModel)]="website" tabindex="-1" autocomplete="off" /></label>
