@@ -19,3 +19,4 @@ dist/
 # Estado local de herramientas
 .vercel/
 .DS_Store
+.vercel
