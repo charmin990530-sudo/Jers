@@ -271,3 +271,22 @@ export const sendNewOrderNotificationEmail = datos => {
   const plantilla = construirAvisoPedidoNuevo(datos);
   return sendEmail({ ...plantilla, to: EMAIL_FROM });
 };
+
+export const sendWelcomeEmail = ({ to, nombre }) => sendEmail({
+  to,
+  subject: 'Bienvenido a By Jers',
+  text: [
+    `Hola ${nombre},`,
+    '',
+    'Tu cuenta en By Jers ya está creada.',
+    'Puedes iniciar sesión, guardar tus direcciones y seguir tus pedidos.',
+    '',
+    `Accede aquí: ${FRONTEND_URL}`,
+  ].join('\n'),
+  html: `
+    <p>Hola ${escapeHtml(nombre)},</p>
+    <p>Tu cuenta en <strong>By Jers</strong> ya está creada.</p>
+    <p>Puedes iniciar sesión, guardar tus direcciones y seguir tus pedidos.</p>
+    <p><a href="${escapeHtml(FRONTEND_URL)}">Ir a By Jers</a></p>
+  `,
+});

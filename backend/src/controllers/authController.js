@@ -28,7 +28,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/index.js';
 import { JWT_SECRET, JWT_ALGORITHM, JWT_ISSUER, JWT_AUDIENCE, JWT_EXPIRES_IN, SESSION_EXPIRES_IN, REMEMBER_ME_EXPIRES_IN, ADMIN_SESSION_EXPIRES_IN, getDurationMs, JWT_COOKIE_NAME, COOKIE_SECURE, COOKIE_SAME_SITE, FRONTEND_URL, EMAIL_ENABLED } from '../config/env.js';
-import { sendPasswordResetEmail, sendDuplicateRegistrationEmail } from '../services/emailService.js';
+import { sendPasswordResetEmail, sendDuplicateRegistrationEmail, sendWelcomeEmail } from '../services/emailService.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { ErrorCodes } from '../middleware/apiError.js';
 
@@ -136,19 +136,30 @@ export const register = asyncHandler(async (req, res, next) => {
   }
 
   // Crea usuario (password se hashea en pre-save middleware del modelo)
-  try { await User.create({
-    nombre,
-    apellido,
-    email,
-    password,
-    telefono,
-    aceptoTerminos,
-    aceptoPrivacidad,
-    fechaAceptacionTerminos: new Date(),
-    fechaAceptacionPrivacidad: new Date(),
-  }); } catch (error) {
+  let usuarioCreado = null;
+  try {
+    usuarioCreado = await User.create({
+      nombre,
+      apellido,
+      email,
+      password,
+      telefono,
+      aceptoTerminos,
+      aceptoPrivacidad,
+      fechaAceptacionTerminos: new Date(),
+      fechaAceptacionPrivacidad: new Date(),
+    });
+  } catch (error) {
     // Dos registros concurrentes del mismo correo conservan la respuesta neutra.
     if (error.code !== 11000) throw error;
+  }
+
+  // El aviso de bienvenida es secundario: si falla, el registro ya quedó creado
+  // y la respuesta no cambia (evita enumeration y fallos intermitentes).
+  if (usuarioCreado) {
+    void sendWelcomeEmail({ to: usuarioCreado.email, nombre: usuarioCreado.nombre }).catch(() => {
+      console.error('No se pudo enviar el correo de bienvenida');
+    });
   }
 
   // Sin cookie a propósito: es la condición 2 de la nota de arriba. La contraseña

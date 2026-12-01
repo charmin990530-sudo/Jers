@@ -261,7 +261,7 @@ describe('total del pedido: lo calculado es lo guardado y lo devuelto', () => {
     expect(despues.items[0].subtotal).toBe(antes.items[0].subtotal);
   });
 
-  it('el enlace de WhatsApp identifica el pedido sin exportar los importes ni datos de entrega', async () => {
+  it('el enlace de WhatsApp identifica el pedido con productos, direccion y total', async () => {
     const producto = await crearProducto({ precio: 45000, stock: 10 });
     await agregar(producto, 2);
     const res = await pedir();
@@ -272,9 +272,11 @@ describe('total del pedido: lo calculado es lo guardado y lo devuelto', () => {
     // mensaje; el resto del texto nunca tuvo ninguno.
     const texto = new URL(res.body.order.whatsappUrl).searchParams.get('text');
     expect(texto).toContain(guardado.numeroOrden);
-    expect(texto).not.toContain('$');
-    expect(texto).not.toContain(guardado.direccionEnvio.telefono);
-    expect(texto).not.toContain(guardado.direccionEnvio.direccion);
+    expect(texto).toContain(guardado.items[0].nombre);
+    expect(texto).toContain('$');
+    expect(texto).toContain('Total a pagar');
+    expect(texto).toContain(guardado.direccionEnvio.telefono);
+    expect(texto).toContain(guardado.direccionEnvio.direccion);
   });
 });
 

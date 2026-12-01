@@ -65,9 +65,17 @@ export class MakeupCanvas {
     const intensity = option.intensity / 100;
     ctx.save();
     if (option.category === 'labios') {
-      ctx.clip(new Path2D(LIPS)); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = intensity * .94;
-      ctx.fillStyle = shade.hex; ctx.fillRect(410, 525, 170, 95);
-      ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = intensity * .24; ctx.fillRect(410, 525, 170, 95);
+      const oscuro = this.oscurecer(shade.hex);
+      const claro = this.acentuar(shade.hex);
+      ctx.clip(new Path2D(LIPS));
+      ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = intensity * .94;
+      const degradado = ctx.createLinearGradient(405, 525, 415, 620);
+      degradado.addColorStop(0, oscuro); degradado.addColorStop(0.45, shade.hex); degradado.addColorStop(1, claro);
+      ctx.fillStyle = degradado; ctx.fillRect(405, 525, 170, 95);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.32 * intensity;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.ellipse(480, 555, 52, 34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.55 * intensity; ctx.strokeStyle = oscuro; ctx.lineWidth = 2 + intensity * 2; ctx.lineCap = 'round';
+      ctx.stroke(new Path2D(LIPS));
     } else if (option.category === 'sombras') {
       for (const path of [SHADOW_LEFT, SHADOW_RIGHT]) {
         ctx.save(); ctx.clip(new Path2D(path));
@@ -90,6 +98,28 @@ export class MakeupCanvas {
       ctx.stroke(new Path2D('M346 352 L356 366 Q402 341 454 389 M539 389 Q592 341 651 363 L668 345'));
     }
     ctx.restore();
+  }
+
+  private oscurecer(hex: string): string {
+    const valor = this.hexToRgb(hex);
+    if (!valor) return hex;
+    const factor = 0.62;
+    return `rgb(${Math.round(valor.r * factor)}, ${Math.round(valor.g * factor)}, ${Math.round(valor.b * factor)})`;
+  }
+
+  private acentuar(hex: string): string {
+    const valor = this.hexToRgb(hex);
+    if (!valor) return hex;
+    const factor = 1.28;
+    return `rgb(${Math.min(255, Math.round(valor.r * factor))}, ${Math.min(255, Math.round(valor.g * factor))}, ${Math.min(255, Math.round(valor.b * factor))})`;
+  }
+
+  private hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+    const limpio = hex.replace('#', '');
+    if (limpio.length !== 6) return null;
+    const n = parseInt(limpio, 16);
+    if (Number.isNaN(n)) return null;
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
   }
 
   hit(category: CategoryId, clientX: number, clientY: number): boolean {

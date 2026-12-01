@@ -153,12 +153,12 @@ describe('Auditoría integral: regresiones de seguridad y privacidad', () => {
     const updated=await User.findById(user._id);expect(updated.role).toBe('user');expect(updated.activo).toBe(true);expect(updated.tokenVersion).toBe(0);
   });
 
-  it('el enlace de WhatsApp no contiene nombre, domicilio, teléfono, notas ni productos', async () => {
+  it('el enlace de WhatsApp incluye productos, domicilio, notas y total del pedido', async () => {
     const user=await createUser('pedido-privado@example.com'),p=await product();
     await Cart.create({usuario:user._id,items:[{producto:p._id,cantidad:1,precioUnitario:1000,nombreSnapshot:p.nombre}]});
     const r=await request(app).post('/api/orders').set('Cookie',cookie(user)).send({direccionEnvio:address,notas:'Nota personal ficticia'}).expect(201);
-    const text=new URL(r.body.order.whatsappUrl).searchParams.get('text');expect(text).toContain(r.body.order.numeroOrden);
-    for(const value of [address.nombreCompleto,address.telefono,address.direccion,'Nota personal ficticia',p.nombre])expect(text).not.toContain(value);
+    const text=new URL(r.body.order.whatsappUrl).searchParams.get('text');expect(text).toContain(r.body.order.numeroOrden);expect(text).toContain('Total a pagar');
+    for(const value of [p.nombre,address.nombreCompleto,address.direccion,'Nota personal ficticia'])expect(text).toContain(value);
   });
 
   it('Sentry conserva diagnóstico de pila sin datos personales ni variables capturadas', () => {

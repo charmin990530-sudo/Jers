@@ -27,6 +27,7 @@ export class Cuenta {
   readonly confirmarEliminar = signal<string | null>(null);
   perfil = { nombre: '', apellido: '', telefono: '' };
   direccion = nuevaDireccion();
+  password = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
   ngOnInit(): void {
     this.route.data.pipe(takeUntilDestroyed(this.destroy)).subscribe(data => {
@@ -62,6 +63,25 @@ export class Cuenta {
     if (!response.ok) { this.fallo(response); return; }
     this.perfil = body;
     this.aviso.set('Tus datos quedaron actualizados.');
+  }
+
+
+  cambiarPasswordActual(value: string): void { this.password.currentPassword = value; }
+  cambiarPasswordNueva(value: string): void { this.password.newPassword = value; }
+  cambiarPasswordConfirmar(value: string): void { this.password.confirmPassword = value; }
+
+  async cambiarPassword(): Promise<void> {
+    if (this.guardando()) return;
+    const body = this.password;
+    if (!body.currentPassword || body.newPassword.length < 8 || body.newPassword !== body.confirmPassword) {
+      this.error.set('Revisa tu contraseña actual y que la nueva tenga al menos 8 caracteres y coincida.'); return;
+    }
+    this.guardando.set(true); this.error.set(null); this.aviso.set(null);
+    const response = await this.api.changePassword({ currentPassword: body.currentPassword, newPassword: body.newPassword });
+    this.guardando.set(false);
+    if (!response.ok) { this.fallo(response); return; }
+    this.password = { currentPassword: '', newPassword: '', confirmPassword: '' };
+    this.aviso.set('Contraseña actualizada correctamente.');
   }
 
   abrirDireccion(address?: Direccion): void {

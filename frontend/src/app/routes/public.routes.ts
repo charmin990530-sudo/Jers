@@ -10,6 +10,7 @@ export const publicRoutes: Routes = [
   { path: 'login', title: 'Ingresar | By Jers', data: { modo: 'login' }, loadComponent: () => import('../pages/public/auth/auth').then((m) => m.Auth) },
   { path: 'looks', title: 'Lookbook | By Jers', loadComponent: () => import('../pages/public/looks/looks').then((m) => m.Looks) },
   { path: 'contacto', title: 'Contacto | By Jers', loadComponent: () => import('../pages/public/contacto/contacto').then(m => m.Contacto) },
+  { path: 'privacidad', title: 'Privacidad y cookies | By Jers', loadComponent: () => import('../pages/public/privacidad/privacidad').then(m => m.Privacidad) },
   { path: 'register', title: 'Crear cuenta | By Jers', data: { modo: 'registro' }, loadComponent: () => import('../pages/public/auth/auth').then((m) => m.Auth) },
   { path: 'recuperar', title: 'Recuperar acceso | By Jers', data: { modo: 'recuperar' }, loadComponent: () => import('../pages/public/auth/auth').then((m) => m.Auth) },
   { path: 'reset-password', title: 'Nueva contraseña | By Jers', data: { modo: 'reset-password' }, loadComponent: () => import('../pages/public/auth/auth').then((m) => m.Auth) },

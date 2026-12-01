@@ -27,6 +27,15 @@
       </div>
       <div class="actions"><button class="btn" type="submit" [disabled]="guardando() || profileForm.invalid">{{ guardando() ? 'Guardando…' : 'Guardar perfil' }}</button><a class="btn secondary" routerLink="/recuperar">Recuperar contraseña</a></div>
     </form>
+    <form class="panel" #passwordForm="ngForm" (ngSubmit)="cambiarPassword()">
+      <h2>Cambiar contraseña</h2>
+      <div class="fields">
+        <label class="field">Contraseña actual<input type="password" name="currentPassword" [ngModel]="password.currentPassword" (ngModelChange)="cambiarPasswordActual($event)" required autocomplete="current-password" /></label>
+        <label class="field">Nueva contraseña<input type="password" name="newPassword" [ngModel]="password.newPassword" (ngModelChange)="cambiarPasswordNueva($event)" required minlength="8" maxlength="128" autocomplete="new-password" /></label>
+        <label class="field">Confirmar nueva contraseña<input type="password" name="confirmPassword" [ngModel]="password.confirmPassword" (ngModelChange)="cambiarPasswordConfirmar($event)" required minlength="8" maxlength="128" autocomplete="new-password" /></label>
+      </div>
+      <div class="actions"><button class="btn" type="submit" [disabled]="guardando() || passwordForm.invalid">{{ guardando() ? 'Guardando…' : 'Cambiar contraseña' }}</button></div>
+    </form>
   } @else {
     <div class="actions"><button class="btn" type="button" (click)="abrirDireccion()" [disabled]="guardando()">Añadir dirección</button></div>
     <div class="address-grid">

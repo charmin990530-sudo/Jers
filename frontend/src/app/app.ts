@@ -17,6 +17,7 @@ export class App {
   private sessionRequested = false;
 
   readonly menuAbierto = signal(false);
+  readonly cookieNotice = signal(typeof localStorage !== 'undefined' && localStorage.getItem('byjers-cookies') === 'accepted' ? false : true);
   readonly menuCuenta = signal(false);
   readonly errorSesion = signal<string | null>(null);
   readonly cerrandoSesion = signal(false);
@@ -54,6 +55,11 @@ export class App {
 
   alternarCuenta(): void {
     this.menuCuenta.update((abierto) => !abierto);
+  }
+
+  aceptarCookies(): void {
+    try { localStorage.setItem('byjers-cookies', 'accepted'); } catch { /* sin almacenamiento, el aviso reaparece */ }
+    this.cookieNotice.set(false);
   }
 
   cerrarMenu(): void {

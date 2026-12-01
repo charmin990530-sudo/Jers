@@ -132,7 +132,15 @@
 
   <div class="footer-bottom">
     <span>© {{ anio }} By Jers. Todos los derechos reservados.</span>
+    <span><a routerLink="/privacidad">Privacidad y cookies</a> · <a routerLink="/privacidad#terminos">Términos</a> · <a routerLink="/privacidad#cookies">Cookies</a></span>
     <span>Hecho con cuidado en Colombia.</span>
   </div>
 </footer>
+}
+
+@if (cookieNotice()) {
+  <div class="cookie-notice" role="dialog" aria-live="polite" aria-label="Aviso de cookies">
+    <p>Usamos cookies necesarias para iniciar sesión y proteger tus formularios. No usamos cookies de publicidad. <a routerLink="/privacidad#cookies">Más información</a>.</p>
+    <button type="button" class="btn chico" (click)="aceptarCookies()">Aceptar</button>
+  </div>
 }
