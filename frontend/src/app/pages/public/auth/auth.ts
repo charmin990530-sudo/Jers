@@ -36,12 +36,12 @@ export class Auth {
     confirmarPassword = '';
     nombre = '';
     apellido = '';
-    telefono = '';
+    telefono = '+57';
     aceptoTerminos = false;
     aceptoPrivacidad = false;
 
     aceptaAccesoAlternativo = false;
-    telefonoSms = '';
+    telefonoSms = '+57';
     codigoSms = '';
     readonly retoSms = signal<string | null>(null);
 
