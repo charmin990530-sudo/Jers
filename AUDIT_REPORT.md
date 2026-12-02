@@ -5,7 +5,7 @@ Auditoría guiada por brief. Rama de trabajo: `audit/cleanup` → `audit/final-f
 
 ## Estado general
 
-La auditoría está en curso. Fase 0 a 4 en progreso/completada parcialmente; Fase 5 en curso (merge ok, push de `master` rechazado por divergencia con el remoto).
+La auditoría está en curso. Fase 0–4 completadas parcialmente; `AUDIT-NPM-01` corregido. Fase 5 en curso. No se declara terminado hasta verificar deploy y smoke producción. Ver `AUDIT_LOG.md` para evidencia detallada y bloqueos reales.
 
 ## Tabla de hallazgos
 
@@ -17,7 +17,7 @@ Hallazgos adicionales:
 
 | ID | Severidad | Descripción | Archivo:Línea | Estado |
 |---|---|---|---|---|
-| AUDIT-NPM-01 | Alto | `npm audit` frontend: 1 high en `tar` (<=8.0.1). Fix automático (`npm audit fix`) no lo resolvió. | lockfile frontend | Pendiente |
+| AUDIT-NPM-01 | Alto | `npm audit` frontend: 1 high en `tar` (<=8.0.1). `npm audit fix` sin `--force` no lo resolvía. | `frontend/package.json`, `frontend/package-lock.json` | **RESUELTO** con `overrides.tar="^8.0.5"`; `npm audit` 0; `npm ci --include=dev`, lint, typecheck, 104/104 tests y build OK | `939fd53` |
 
 ## Resultado de cada flujo
 
@@ -47,8 +47,11 @@ Hallazgos adicionales:
 ## Riesgos conocidos / pendientes / secretos
 
 - Riesgo: CSP local corregido (F1) — pendiente re-verificar en navegador tras redeploy final.
-- Pendiente: fix npm audit frontend (high, `tar`).
+- Corregido: fix npm audit frontend (high, `tar`) con `tar@8.0.5`; `npm audit` 0.
 - Pendiente: login E2E admin con credenciales reales.
+- Bloqueado: producción Firebase sin `PUBLIC_FIREBASE_CONFIG` ni `FIREBASE_SERVICE_ACCOUNT` / triple Firebase; no se prueba login Google real.
+- Bloqueado: SMS real sin probar al número de prueba; proveedor actual TextBelt gratuito, no production-grade.
+- Bloqueado: correo real y conexión MongoDB/proveedores externos no verificados en esta reanudación.
 - Secretos: no se imprimieron ni commitearon. `.env` real no versionado. Verificar en historial si algún secreto quedó commiteado (regla del brief).
 
 ## URL final de producción y hash del último commit
@@ -59,7 +62,7 @@ Hallazgos adicionales:
 
 ## Fases restantes
 
-- Fase 3: fix npm audit frontend (high).
-- Fase 4: completar checklist Vercel (env vars, DB internet, cookies secure prod).
-- Fase 5: deploy Vercel producción (merge/push bloqueado por divergencia → requiere decisión).
-- Fase 6: reporte final (este documento) — en progreso.
+- Fase 3: no quedan hallazgos críticos/altos de dependencias en esta reanudación; revisar bloqueos funcionales restantes.
+- Fase 4: completar checklist Vercel (Firebase, correo real, MongoDB internet, SMS real, cookies secure prod; no imprimir secretos).
+- Fase 5: push sin force, deploy Vercel producción, verificar Ready y smoke producción.
+- Fase 6: reporte final (este documento + `AUDIT_LOG.md`) — en progreso.

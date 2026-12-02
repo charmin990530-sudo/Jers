@@ -1,0 +1,57 @@
+# AUDIT_LOG — By Jers
+
+Fecha de reanudación: 2026-12-02. Rama actual: `master`. Repositorio sin cambios al iniciar la reanudación. Informe reconstruido con evidencia repetida en esta sesión; no se da por válido lo anterior que no se haya vuelto a comprobar.
+
+## Fase 0 — Reconocimiento y respaldo
+
+- Tag de respaldo existente: `backup-pre-auditoria` → `1c05966`. No se ha reescrito historia, no se han borrado ramas ni datos.
+- Stack confirmado: frontend Angular 20 + TypeScript; backend Node 22 ESM + Express 4; MongoDB/Mongoose 8; bcryptjs; JWT en cookie + CSRF; Nodemailer/SMTP + Resend opcional; Firebase Auth para Google; SMS propio OTP sobre TextBelt (cuota gratuita); pagos manuales por WhatsApp (no pasarela); imágenes con Cloudinary opcional; Vercel frontend/backend. Backend Node `22.x`.
+- `.gitignore` cubre `.env`, `.env.*`, excepto `.env.example`, `node_modules`, builds (`dist`, `.angular`, `coverage`, `output`) y archivos locales. `git ls-files` no lista `.env` reales; solo plantillas `.env.example`.
+- Variables revisadas por `grep` de `process.env.*` / `import.meta.env.*`. `frontend/.env.example`, `backend/.env.example`, `.env.example` son plantillas sin valores reales. Se añadió documentación de `PUBLIC_FIREBASE_CONFIG` en `frontend/.env.example`.
+- Dependencias instaladas. Línea base repetida en esta reanudación tras el cambio: frontend `npm audit` 0; backend `npm audit` 0.
+- Verificación local antes de publicar: frontend `npm ci --include=dev` limpio OK (con `EBADENGINE`, `install-scripts` y avisos de deprecación, no con engine-strict); `npm audit` 0; `npm run lint` OK; `npm run typecheck` OK; `npm test` 104/104; `npm run build` OK. Backend `npm run lint` OK; `npm test` 31 suites / 397 tests OK. Hay `EBADENGINE` de Firebase pidiendo Node >=24.12.0 en algunas subdependencias, pero el proyecto declara Node 22 y la instalación/compilación/test local con Node 22.23.5 pasa.
+- Mapa principal conservado en documentos previos; no se ha reescrito todo el repositorio. Fases relevantes revisadas por búsquedas selectivas. Estado Vercel consultado sin imprimir valores secretos.
+
+## Fase 1 — Auditoría estática
+
+Evidencia repetida: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm audit`, `git ls-files`, `.gitignore`, lectura de `vercel.json`, `nginx.conf` citado por informe anterior, `frontend/scripts/configure-build.mjs`, `backend/src/services/firebaseAdmin.js`, `backend/src/services/smsVerification.js`, `backend/src/config/env.js`.
+
+### Hallazgos
+
+| ID | Severidad | Archivo:línea | Descripción | Evidencia (comando/salida) | Estado |
+|---|---|---|---|---|---|
+| CSP-LOCAL-01 | crítico | `frontend/nginx.conf:23` | CSP bloqueaba frontend `localhost:8080` → API `localhost:3000`, impidiendo `/api/auth/me` y admin. | Fix anterior `1c05966`; no re-verificado en navegador en esta reanudación. | corregido |
+| AUDIT-NPM-01 | alto | `frontend/package-lock.json`; `frontend/package.json` `overrides` | `tar <=8.0.1` vulnerable en tooling Angular (`@angular/cli` → `pacote`). `npm audit fix` sin `--force` no lo resolvía. | `npm audit` frontend: 1 high `tar`; `npm ls tar`: `tar@7.5.24`. Causa raíz: dependencia transitiva bajo rango vulnerable, no código e-commerce. | corregido |
+| ENV-FIREBASE-01 | medio | `frontend/.env.example`; `frontend/scripts/configure-build.mjs` | Faltaba documentar `PUBLIC_FIREBASE_CONFIG` en plantilla frontend, aunque la build lo requiere para Google/Firebase. | `grep PUBLIC_FIREBASE_CONFIG`; `vercel env ls production` no lista `PUBLIC_FIREBASE_CONFIG`. | corregido documentalmente; **BLOQUEADO** en producción sin valores Firebase |
+| FIREBASE-NODE-01 | bajo | `frontend/package.json`; lockfile | Firebase puede emitir `EBADENGINE` requiriendo Node >=24.12.0 mientras backend/proyecto fija Node 22; build local pasa. | salida `npm install` / `npm ci --include=dev`; `npm run build` OK; `node -v` v22.23.5. | pendiente verificar versión Node real de Vercel; `npm ci` local pasa sin engine-strict; no se cambia stack |
+| SMS-PROVIDER-01 | alto | `backend/src/services/smsVerification.js:29` | SMS usa TextBelt `key: 'textbelt'`, cuota gratuita global, no es proveedor production-grade; frontend SMS no usa Firebase Phone sino endpoints propios `/auth/sms/*`. | lectura de `smsVerification.js`; `grep` frontend `solicitarSms/confirmarSms`. | **BLOQUEADO** sin probar SMS real al número de prueba del usuario; no se inventa proveedor ni se piden secretos por chat |
+| FIREBASE-PROD-01 | alto | `backend/src/services/firebaseAdmin.js`; `frontend/src/app/core/services/firebase-auth.service.ts` | Google/Firebase requiere `PUBLIC_FIREBASE_CONFIG` frontend y `FIREBASE_SERVICE_ACCOUNT` (o triple `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`) backend; proyecto Firebase con Google activo y dominio autorizado. | `vercel env ls production` no lista esas variables. | **BLOQUEADO** sin credenciales; no se prueba login Google real |
+| ADMIN-E2E-01 | alto | panel `/admin`; backend auth/admin | Falta verificación E2E con admin real sin imprimir credenciales. | `git`/docs no acreditan; no se ha ejecutado login admin real en esta reanudación. | **BLOQUEADO** sin sesión/seed seguro; backend 397 tests y 401 sin sesión ya pasan |
+
+No se han encontrado secretos nuevos que imprimir ni commitear. La vulnerabilidad `tar` afecta dependencias de build, no el código de negocio. No se ha repetido escaneo gitleaks en esta reanudación; el informe previo no se da por suficiente sin repetirlo antes de publicar.
+
+## Fase 3 — Corrección
+
+- Cambio mínimo: añadir `overrides.tar = "^8.0.5"` en `frontend/package.json` y actualizar `frontend/package-lock.json`. No se cambia stack ni se añade dependencia directa. `npm install` instala `tar@8.0.5`.
+- Cambio documental: añadir `PUBLIC_FIREBASE_CONFIG` opcional a `frontend/.env.example`.
+- `npm audit fix` se probó sin `--force`; no resolvió `tar`. No se ejecuta `npm audit fix --force`.
+- Tras cada corrección se repiten pruebas relevantes; tras `tar`, frontend `npm audit` 0, `lint`, `typecheck`, `test` 104/104, `build` OK. Backend sin cambios de código; `npm audit` 0, `lint`, `test` 397/397.
+- `git diff --check` OK; commit de corrección `939fd53`; push/deploy pendientes en esta reanudación.
+
+## Fase 4 — Preparación para Vercel
+
+- `vercel whoami` autenticado (`charmin990530-sudo`); no se muestra token.
+- Frontend Vercel `byjers`, backend `byjers-api`. `vercel env ls production` revisado sin imprimir valores. Frontend producción no muestra `PUBLIC_FIREBASE_CONFIG`; backend no muestra `FIREBASE_*`; `PUBLIC_API_URL` presente pero producción usa same-origin `/api` + proxy `frontend/vercel.json`.
+- `frontend/vercel.json`: `npm run build`, output `dist/angular/browser`, `npm ci --include=dev`, SPA rewrites, `/api/:path*` proxy a `https://byjers-api.vercel.app/api/:path*`, headers CSP/seguridad, `installCommand`. `backend/vercel.json`: `api/index.js`, rewrite `/api/:path*`. Build local produce `frontend/dist/angular/browser/index.html`.
+- `frontend/scripts/configure-build.mjs`: en producción no inyecta meta `api-base-url`; `PUBLIC_FIREBASE_CONFIG` inyecta `firebase-config` si existe. No se ha impreso configuración real.
+- `PUBLIC_FIREBASE_CONFIG`, `FIREBASE_SERVICE_ACCOUNT` / triple Firebase, SMTP real, `EMAIL_*`, MongoDB Atlas accesible desde internet, `JWT_SECRET`, `FRONTEND_*`, `API_ORIGIN`, `COOKIE_SECURE`, `RATE_LIMIT_STORE`, Redis si aplica, `SECRETS_FROM_ENV`, `TRUST_PROXY_HOPS`, `SENTRY_*` son valores externos; no se pueden verificar valores secretos desde repo. No se ha confirmado base internet, cookies en producción, spam, correo real, SMS real ni pago sandbox.
+- No se han subido variables desde `.env` ni se han registrado valores secretos. `vercel env ls` se usa solo para revisar nombres/presencia y no equivale a verificar conexión.
+
+## Fase 5 — Entrega y despliegue
+
+- Pendiente en esta reanudación: `git diff --check`, scan de secretos, commit, push sin force, deploy, `vercel inspect`, smoke producción. No se declara `Ready` sin resultado real.
+
+## Fase 6 — Informe final
+
+- `AUDIT_REPORT.md` previo no debe leerse como estado final; contiene hallazgos pendientes y cifras antiguas. Debe actualizarse tras verificación. Este `AUDIT_LOG.md` es el registro reproducible de la reanudación.
+- Criterio de terminado **no cumplido todavía**: restan verificaciones bloqueadas (`Firebase`, SMS real, correo real, admin E2E, deploy) y auditoría final.
