@@ -36,7 +36,7 @@ No se han encontrado secretos nuevos que imprimir ni commitear. La vulnerabilida
 - Cambio documental: añadir `PUBLIC_FIREBASE_CONFIG` opcional a `frontend/.env.example`.
 - `npm audit fix` se probó sin `--force`; no resolvió `tar`. No se ejecuta `npm audit fix --force`.
 - Tras cada corrección se repiten pruebas relevantes; tras `tar`, frontend `npm audit` 0, `lint`, `typecheck`, `test` 104/104, `build` OK. Backend sin cambios de código; `npm audit` 0, `lint`, `test` 397/397.
-- `git diff --check` OK; commit de corrección `939fd53`; push/deploy pendientes en esta reanudación.
+- `git diff --check` OK; commit de corrección `939fd53`; push sin force a `audit/final-fixes-resume`. `git push origin master` a `origin/master` fue rechazado por non-fast-forward; merge normal abortado por conflictos extensos; no se usó force.
 
 ## Fase 4 — Preparación para Vercel
 
@@ -49,9 +49,12 @@ No se han encontrado secretos nuevos que imprimir ni commitear. La vulnerabilida
 
 ## Fase 5 — Entrega y despliegue
 
-- Pendiente en esta reanudación: `git diff --check`, scan de secretos, commit, push sin force, deploy, `vercel inspect`, smoke producción. No se declara `Ready` sin resultado real.
+- `git diff --check` OK. `vercel deploy --prod` ejecutado desde raíz del repo (ejecutarlo dentro de `frontend/` falla por Root Directory `frontend`). Deploy `dpl_GTLCX3Gy8RnGV1p1kgw9CqxquhXg`, `READY`, target `production`, URL `https://byjers-5b1e8pq00-juanda5.vercel.app`, alias `https://byjers-juanda5.vercel.app`. `vercel inspect` OK. Backend no cambió y no se redeployó.
+- Smoke producción sin datos ni envíos: `/` 200; `/tienda` 200; `/api/health` 200; `/api/products` 200; `/api/admin/dashboard` sin sesión 401; `/api/auth/csrf` emite `jers_csrf` (`Secure`, `SameSite=None`, `Path=/`, no `Domain`; valor no registrado).
+- Push sin force: `origin/audit/final-fixes-resume`; `origin/master` no se pudo actualizar por divergencia. Deploy se hizo desde la copia local, no se afirma que `origin/master` contenga el commit. No se verifica correo/SMS/admin real/pago sandbox.
+- Scan de secretos no repetido con gitleaks (no instalado); `git ls-files`, `.gitignore`, `git diff --check` y revisión de diff no encuentran secretos nuevos.
 
 ## Fase 6 — Informe final
 
 - `AUDIT_REPORT.md` previo no debe leerse como estado final; contiene hallazgos pendientes y cifras antiguas. Debe actualizarse tras verificación. Este `AUDIT_LOG.md` es el registro reproducible de la reanudación.
-- Criterio de terminado **no cumplido todavía**: restan verificaciones bloqueadas (`Firebase`, SMS real, correo real, admin E2E, deploy) y auditoría final.
+- Criterio de terminado **no cumplido todavía**: `AUDIT-NPM-01` corregido, deploy `READY` y smoke básico OK; restan verificaciones bloqueadas (`Firebase`, SMS real, correo real, admin E2E, pago sandbox, `origin/master`, scan gitleaks) y auditoría final.

@@ -1,7 +1,7 @@
 # AUDIT_REPORT — By Jers (e-commerce bootcamp final)
 
 Fecha: 2026-12-02
-Auditoría guiada por brief. Rama de trabajo: `audit/cleanup` → `audit/final-fixes`.
+Auditoría guiada por brief. Rama de trabajo: `master`; push sin force a `audit/final-fixes-resume`. `origin/master` no se pudo actualizar por divergencia; no se usó force.
 
 ## Estado general
 
@@ -58,11 +58,11 @@ Hallazgos adicionales:
 
 - Frontend: https://byjers-juanda5.vercel.app
 - Backend: https://byjers-api.vercel.app
-- Último commit del fix auditado: `1c05966` (fix CSP nginx) sobre `audit/final-fixes` (merge a `master` intentado; push rechazado por divergencia remota — no force push).
+- Último commit del fix auditado: `939fd53` (`fix: actualiza tar...`). Push sin force a `origin/audit/final-fixes-resume`; `origin/master` no actualizado por divergencia. Deploy `READY`: `https://byjers-5b1e8pq00-juanda5.vercel.app`; alias `https://byjers-juanda5.vercel.app`. Smoke: `/` 200, `/tienda` 200, `/api/health` 200, `/api/products` 200, admin sin sesión 401, `/api/auth/csrf` OK.
 
 ## Fases restantes
 
 - Fase 3: no quedan hallazgos críticos/altos de dependencias en esta reanudación; revisar bloqueos funcionales restantes.
 - Fase 4: completar checklist Vercel (Firebase, correo real, MongoDB internet, SMS real, cookies secure prod; no imprimir secretos).
-- Fase 5: push sin force, deploy Vercel producción, verificar Ready y smoke producción.
+- Fase 5: `origin/audit/final-fixes-resume` pusheado sin force; deploy `READY`; smoke producción básico OK. `origin/master` no actualizado por divergencia. Correo/SMS/admin/pago sandbox siguen sin verificar.
 - Fase 6: reporte final (este documento + `AUDIT_LOG.md`) — en progreso.
