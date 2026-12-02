@@ -51,7 +51,7 @@ export class Auth {
 
     ngOnInit(): void {
         this.aplicarModo();
-        void this.procesarGoogle();
+        void this.firebase.preparar();
     }
 
     /** El modo sale de la ruta, asi que la misma pantalla sirve para las cuatro. */
@@ -245,35 +245,15 @@ export class Auth {
             this.error.set('Acepta los términos y la privacidad para continuar con Google.');
             return;
         }
-        sessionStorage.setItem('byjers-google-pendiente', '1');
-        sessionStorage.setItem('byjers-google-consentimiento', this.aceptaAcceso ? '1' : '0');
         this.cargando.set(true);
         try {
-            await this.firebase.iniciarConGoogle();
+            const idToken = await this.firebase.iniciarConGoogle();
+            await this.completarFirebase(idToken);
         } catch (error) {
-            sessionStorage.removeItem('byjers-google-pendiente');
-            sessionStorage.removeItem('byjers-google-consentimiento');
-            this.error.set((error as Error)?.message || 'No se pudo iniciar sesión con Google.');
-            this.cargando.set(false);
-        }
-    }
-
-    /** Al volver de Google, completa la sesión con el consentimiento que ya aceptó. */
-    private async procesarGoogle(): Promise<void> {
-        if (!this.firebase.firebaseConfigured) return;
-        if (sessionStorage.getItem('byjers-google-pendiente') !== '1') return;
-        this.cargando.set(true);
-        try {
-            const idToken = await this.firebase.resultadoGoogle();
-            if (idToken) {
-                const consentimiento = sessionStorage.getItem('byjers-google-consentimiento') === '1';
-                await this.completarFirebase(idToken, consentimiento);
-            }
-        } catch (error) {
-            this.error.set((error as Error)?.message || 'No se pudo completar el acceso con Google.');
-        } finally {
-            sessionStorage.removeItem('byjers-google-pendiente');
-            sessionStorage.removeItem('byjers-google-consentimiento');
+            const code = (error as { code?: string })?.code;
+            this.error.set(code === 'auth/popup-blocked'
+                ? 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e intenta de nuevo.'
+                : (error as Error)?.message || 'No se pudo iniciar sesión con Google.');
             this.cargando.set(false);
         }
     }

@@ -42,20 +42,23 @@ export class FirebaseAuthService {
         return this.authPromise;
     }
 
-    async iniciarConGoogle(): Promise<void> {
-        const auth = await this.auth();
-        const { GoogleAuthProvider, signInWithRedirect } = await import('firebase/auth');
-        const provider = new GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: 'select_account' });
-        await signInWithRedirect(auth, provider);
+    private authMod: typeof import('firebase/auth') | null = null;
+
+    /** Deja Firebase listo antes del clic para que el navegador no bloquee la ventana. */
+    async preparar(): Promise<void> {
+        if (!this.firebaseConfigured) return;
+        const [, mod] = await Promise.all([this.auth(), import('firebase/auth')]);
+        this.authMod = mod;
     }
 
-    async resultadoGoogle(): Promise<string | null> {
-        if (!this.firebaseConfigured) return null;
+    async iniciarConGoogle(): Promise<string> {
+        await this.preparar();
         const auth = await this.auth();
-        const { getRedirectResult } = await import('firebase/auth');
-        const result = await getRedirectResult(auth);
-        return result ? result.user.getIdToken() : null;
+        const { GoogleAuthProvider, signInWithPopup } = this.authMod!;
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        const result = await signInWithPopup(auth, provider);
+        return result.user.getIdToken();
     }
 
     async salirFirebase(): Promise<void> {
