@@ -27,18 +27,16 @@ export const solicitarSms = async telefono => {
   const limpiarReto = () => SmsChallenge.deleteOne({ _id: dia, reto, estado: 'reservado' });
   let respuesta;
   try {
-    const envio = await fetch('https://sms.to/api/v4/send', {
+    const envio = await fetch('https://aionmessaging.com/api/v1/sms/send', {
       method: 'POST', signal: AbortSignal.timeout(8000),
       headers: {
-        'Authorization': `Bearer ${process.env.SMS_TO_KEY}`,
+        'Authorization': `Bearer ${process.env.AION_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        api_key: process.env.SMS_TO_KEY,
-        phone: telefono,
-        message: `By Jers: tu código es ${codigo}. Vence en 5 minutos. No lo compartas.`,
-        voice: false,
-        donor_name: 'By Jers',
+        to: telefono,
+        from: 'By Jers',
+        text: `By Jers: tu código es ${codigo}. Vence en 5 minutos. No lo compartas.`,
       }),
     });
     if (!envio.ok) throw smsNoDisponible();
