@@ -54,6 +54,28 @@ const createEmailVerificationToken = user => jwt.sign(
   { expiresIn: '24h', algorithm: JWT_ALGORITHM },
 );
 
+const estadoCorreo = user => ({
+  emailVerificado: user.emailVerificado,
+  enlaceVerificacionEnviado: Boolean(user.verificacionEnviadaEn),
+});
+
+const enviarVerificacion = async user => {
+  const verifyUrl = new URL('verificar-correo', `${FRONTEND_URL}/`);
+  verifyUrl.searchParams.set('token', createEmailVerificationToken(user));
+  try {
+    const resultado = await sendVerificationEmail({ to: user.email, nombre: user.nombre, verifyUrl: verifyUrl.href });
+    if (!resultado.sent) return false;
+  } catch (error) {
+    console.error('No se pudo enviar el correo de verificación', { code: error.code || error.name });
+    return false;
+  }
+  const ahora = new Date();
+  await User.updateOne({ _id: user._id, email: user.email }, {
+    $set: { verificacionEnviadaEn: ahora, verificacionSolicitadaEn: ahora },
+  });
+  return true;
+};
+
 /**
  * Helper: Genera token, setea cookie, actualiza ultimoAcceso, envía response
  * @param {User} user - Documento Mongoose User
@@ -84,6 +106,7 @@ const sendTokenResponse = async (user, statusCode, res, message = 'Operación ex
       apellido: user.apellido,
       nombreCompleto: user.nombreCompleto,
       email: user.email,
+      ...estadoCorreo(user),
       telefono: user.telefono,
       role: user.role,
       direcciones: user.direcciones,
@@ -162,15 +185,8 @@ export const register = asyncHandler(async (req, res, next) => {
     if (error.code !== 11000) throw error;
   }
 
-  // Correo de verificación: secundario; si falla, el registro ya quedó creado y
-  // la respuesta no cambia (evita enumeration). El usuario queda sin verificar
-  // hasta pulsar el botón del correo (GET /api/auth/verify-email).
-  if (usuarioCreado) {
-    const verifyUrl = `${String(FRONTEND_URL || '').replace(/\/+$/, '')}/verificar-correo?token=${encodeURIComponent(createEmailVerificationToken(usuarioCreado))}`;
-    void sendVerificationEmail({ to: usuarioCreado.email, nombre: usuarioCreado.nombre, verifyUrl }).catch(() => {
-      console.error('No se pudo enviar el correo de verificación');
-    });
-  }
+  // En Vercel la función puede suspenderse al terminar la respuesta.
+  if (usuarioCreado) await enviarVerificacion(usuarioCreado);
 
   // Sin cookie a propósito: es la condición 2 de la nota de arriba. La contraseña
   // con la que se acaba de registrarse es la única forma de distinguir el caso
@@ -184,35 +200,49 @@ export const register = asyncHandler(async (req, res, next) => {
  * Público; no revela cuentas. La respuesta es clara para la página de retorno.
  */
 export const verifyEmail = asyncHandler(async (req, res) => {
-  const token = String(req.query.token || '');
-  if (!token) return res.status(400).json({ success: false, message: 'Falta el token de verificación.' });
-
+  const enlaceInvalido = () => new AppError('El enlace no es válido o ha vencido. Solicita otro desde Mi perfil.', 400, ErrorCodes.INVALID_VERIFICATION_LINK);
   let payload;
   try {
-    payload = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
+    payload = jwt.verify(req.query.token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
   } catch {
-    return res.status(400).json({ success: false, message: 'El enlace no es válido o ha expirado. Pide uno nuevo.' });
+    throw enlaceInvalido();
+  }
+  if (payload?.type !== 'email-verification' || typeof payload.email !== 'string' || !/^[a-f\d]{24}$/i.test(payload.sub)) {
+    throw enlaceInvalido();
   }
 
-  if (payload?.type !== 'email-verification') {
-    return res.status(400).json({ success: false, message: 'Token de verificación inválido.' });
-  }
-
-  const user = await User.findById(payload.sub);
-  if (!user) return res.status(400).json({ success: false, message: 'No se encontró la cuenta.' });
-  if (payload.email && String(payload.email).toLowerCase() !== String(user.email).toLowerCase()) {
-    return res.status(400).json({ success: false, message: 'El correo no coincide con la cuenta.' });
-  }
-
-  if (!user.emailVerificado) {
-    user.emailVerificado = true;
-    await user.save();
-    void sendWelcomeEmail({ to: user.email, nombre: user.nombre }).catch(() => {
+  const cuenta = { _id: payload.sub, email: payload.email, activo: true };
+  const user = await User.findOneAndUpdate({ ...cuenta, emailVerificado: { $ne: true } }, { $set: { emailVerificado: true } });
+  if (user) {
+    try {
+      await sendWelcomeEmail({ to: user.email, nombre: user.nombre });
+    } catch {
       console.error('No se pudo enviar el correo de bienvenida');
-    });
+    }
+  } else if (!await User.exists({ ...cuenta, emailVerificado: true })) {
+    throw enlaceInvalido();
   }
 
-  return res.status(200).json({ success: true, message: 'Correo verificado. Tu cuenta ya está activa.' });
+  return res.status(200).json({ success: true, message: 'Tu correo quedó confirmado.' });
+});
+
+export const reenviarVerificacion = asyncHandler(async (req, res) => {
+  const user = req.user;
+  if (!user.email) throw new AppError('La cuenta no tiene un correo asociado.', 400, ErrorCodes.VALIDATION_ERROR);
+  if (user.emailVerificado) return res.json({ success: true, emailVerificado: true, message: 'Tu correo ya está confirmado.' });
+
+  const ahora = new Date();
+  const turno = await User.updateOne({
+    _id: user._id, email: user.email, activo: true, emailVerificado: { $ne: true },
+    $or: [{ verificacionSolicitadaEn: null }, { verificacionSolicitadaEn: { $lte: new Date(ahora.getTime() - 60_000) } }],
+  }, { $set: { verificacionSolicitadaEn: ahora } });
+  if (!turno.modifiedCount) {
+    throw new AppError('Espera un minuto antes de solicitar otro enlace.', 429, ErrorCodes.RATE_LIMIT_EXCEEDED);
+  }
+  if (!await enviarVerificacion(user)) {
+    throw new AppError('No pudimos enviar el correo. Tu cuenta está guardada. Intenta de nuevo en un minuto.', 503, ErrorCodes.EMAIL_UNAVAILABLE);
+  }
+  return res.json({ success: true, message: 'Enlace enviado. Revisa tu bandeja de entrada y la carpeta de spam.' });
 });
 
 /**
@@ -354,6 +384,7 @@ export const getMe = asyncHandler(async (req, res) => {
       apellido: user.apellido,
       nombreCompleto: user.nombreCompleto,
       email: user.email,
+      ...estadoCorreo(user),
       telefono: user.telefono,
       role: user.role,
       direcciones: user.direcciones,
@@ -387,6 +418,7 @@ export const updateProfile = asyncHandler(async (req, res, next) => {
       apellido: user.apellido,
       nombreCompleto: user.nombreCompleto,
       email: user.email,
+      ...estadoCorreo(user),
       telefono: user.telefono,
       role: user.role,
       direcciones: user.direcciones,

@@ -17,6 +17,15 @@
   } @else if (estado() === 'error') {
     <button type="button" class="btn" (click)="cargar()">Reintentar</button>
   } @else if (modo() === 'perfil') {
+    @if (api.usuario()?.email) {
+      <section class="panel">
+        <h2>{{ api.usuario()?.emailVerificado ? 'Correo confirmado' : 'Confirma tu correo' }}</h2>
+        @if (!api.usuario()?.emailVerificado) {
+          <p>Puedes solicitar un enlace de confirmación para {{ api.usuario()?.email }}.</p>
+          <button type="button" class="btn secondary" [disabled]="guardando()" (click)="reenviarVerificacion()">Reenviar enlace</button>
+        }
+      </section>
+    }
     <form class="panel" #profileForm="ngForm" (ngSubmit)="guardarPerfil()">
       <h2>Datos personales</h2>
       <div class="fields">

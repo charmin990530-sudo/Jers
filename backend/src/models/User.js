@@ -91,6 +91,8 @@ const userSchema = new mongoose.Schema({
   fechaAceptacionPrivacidad: { type: Date },
   activo: { type: Boolean, default: true },      // Soft delete
   emailVerificado: { type: Boolean, default: false }, // Correo confirmado por el usuario
+  verificacionSolicitadaEn: Date,
+  verificacionEnviadaEn: Date,
   telefonoVerificado: { type: Boolean, default: false }, // Teléfono verificado por Firebase/OTP
   ultimoAcceso: { type: Date },                  // Tracking actividad
   tokenVersion: { type: Number, default: 0, min: 0 },

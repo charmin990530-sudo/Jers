@@ -5,7 +5,9 @@ import {
   SMTP_SECURE,
   SMTP_USER,
   SMTP_PASS,
+  RESEND_API_KEY,
   EMAIL_FROM,
+  EMAIL_STORE_TO,
   NODE_ENV,
   FRONTEND_URL,
   EMAIL_ENABLED,
@@ -74,8 +76,24 @@ const getTransporter = () => {
 };
 
 export const sendEmail = async ({ to, subject, text, html }) => {
-  if (!EMAIL_ENABLED || !SMTP_HOST) return { sent: false };
-  await getTransporter().sendMail({ from: EMAIL_FROM, to, subject, text, html });
+  if (!EMAIL_ENABLED) return { sent: false };
+  const message = { from: EMAIL_FROM, to, subject, text, html };
+  if (RESEND_API_KEY) {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok || !(await response.json()).id) {
+      const error = new Error('Resend no aceptó el correo');
+      error.code = `RESEND_HTTP_${response.status}`;
+      throw error;
+    }
+  } else {
+    if (!SMTP_HOST) return { sent: false };
+    await getTransporter().sendMail(message);
+  }
   return { sent: true };
 };
 
@@ -122,7 +140,7 @@ export const sendDuplicateRegistrationEmail = ({ to, nombre }) => sendEmail({
 });
 
 export const sendContactEmail = ({ nombre, email, telefono, mensaje }) => sendEmail({
-  to: EMAIL_FROM,
+  to: EMAIL_STORE_TO,
   subject: `Nuevo mensaje de contacto de ${normalizeHeader(nombre)}`,
   text: `Nombre: ${nombre}\nEmail: ${email}\nTeléfono: ${telefono}\nMensaje: ${mensaje}`,
   html: `<p><strong>Nombre:</strong> ${escapeHtml(nombre)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Teléfono:</strong> ${escapeHtml(telefono)}</p><p>${escapeHtml(mensaje)}</p>`,
@@ -207,7 +225,7 @@ export const construirCorreoConfirmacionPedido = ({ nombre, numeroOrden, items, 
 };
 
 /**
- * Aviso interno de pedido nuevo, dirigido a la casilla del negocio (EMAIL_FROM,
+ * Aviso interno de pedido nuevo, dirigido a la casilla del negocio (EMAIL_STORE_TO,
  * igual que el aviso de contacto).
  *
  * Complementa al correo al cliente: si el cliente abandona el chat de WhatsApp,
@@ -269,7 +287,7 @@ export const sendOrderConfirmationEmail = datos => {
 
 export const sendNewOrderNotificationEmail = datos => {
   const plantilla = construirAvisoPedidoNuevo(datos);
-  return sendEmail({ ...plantilla, to: EMAIL_FROM });
+  return sendEmail({ ...plantilla, to: EMAIL_STORE_TO });
 };
 
 
@@ -280,7 +298,7 @@ export const sendNewOrderNotificationEmail = datos => {
  */
 export const sendVerificationEmail = ({ to, nombre, verifyUrl }) => sendEmail({
   to,
-  subject: 'Confirma tu correo para activar tu cuenta de By Jers',
+  subject: 'Confirma tu correo en By Jers',
   text: [
     `Hola ${nombre},`,
     '',
@@ -288,14 +306,14 @@ export const sendVerificationEmail = ({ to, nombre, verifyUrl }) => sendEmail({
     '',
     `Confirma tu correo aquí: ${verifyUrl}`,
     '',
-    'Si no fuiste tú, ignora este mensaje; la cuenta no se activará.',
+    'Este enlace vence en 24 horas. Si no creaste la cuenta, puedes ignorar este mensaje.',
   ].join('\n'),
   html: `
     <p>Hola ${escapeHtml(nombre)},</p>
     <p>Creaste una cuenta en <strong>By Jers</strong>. Confirma que este correo es tuyo para dar más seguridad a tu cuenta.</p>
     <p><a href="${escapeHtml(verifyUrl)}" style="display:inline-block;padding:12px 20px;background:#7a2e3a;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">Confirmar mi correo</a></p>
     <p>Si el botón no funciona, copia este enlace: <a href="${escapeHtml(verifyUrl)}">${escapeHtml(verifyUrl)}</a></p>
-    <p>Si no fuiste tú, ignora este mensaje; la cuenta no se activará.</p>
+    <p>Este enlace vence en 24 horas. Si no creaste la cuenta, puedes ignorar este mensaje.</p>
   `,
 });
 

@@ -159,7 +159,13 @@ export class Auth {
         }
 
         this.exito.set(true);
-        this.irAlDestino();
+        if (sesion.data?.user?.emailVerificado) {
+            this.irAlDestino();
+            return;
+        }
+        this.aviso.set(sesion.data?.user?.enlaceVerificacionEnviado
+            ? 'Abre el mensaje de By Jers y pulsa «Confirmar mi correo». El enlace vence en 24 horas. Revisa también la carpeta de spam.'
+            : 'Tu cuenta está guardada. El correo de confirmación sigue pendiente de envío. Puedes solicitar otro enlace desde Mi perfil.');
     }
 
     /**
@@ -300,7 +306,7 @@ export class Auth {
         this.irAlDestino();
     }
 
-    private irAlDestino(): void {
+    irAlDestino(): void {
         const destino = this.obtenerDestino();
         void this.router.navigateByUrl(destino);
     }

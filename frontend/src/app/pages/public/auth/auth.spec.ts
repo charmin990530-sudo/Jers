@@ -30,6 +30,18 @@ describe('Recuperación de contraseña', () => {
     api.getMe.and.resolveTo({ ok: true, msg: '', data: {} });
   });
 
+  for (const enviado of [true, false]) {
+    it(`muestra el estado real del correo al terminar el registro (enviado: ${enviado})`, async () => {
+      api.register.and.resolveTo({ ok: true, msg: '', data: {} });
+      api.login.and.resolveTo({ ok: true, msg: '', data: { user: { emailVerificado: false, enlaceVerificacionEnviado: enviado } } });
+      const auth = crear('registro');
+      Object.assign(auth, { nombre: 'Cliente', apellido: 'Prueba', email: 'cliente@example.test', password: 'ClaveSegura123', aceptoTerminos: true, aceptoPrivacidad: true });
+      await auth.enviar();
+      expect(auth.exito()).toBeTrue();
+      expect(auth.aviso()).toContain(enviado ? 'Confirmar mi correo' : 'pendiente de envío');
+    });
+  }
+
   it('pide el enlace con el correo escrito', async () => {
     api.forgotPassword.and.resolveTo({ ok: true, msg: '', data: {} });
     const auth = crear('recuperar');

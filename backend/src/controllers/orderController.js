@@ -437,17 +437,16 @@ export const createOrder = asyncHandler(async (req, res, next) => {
     notas,
   };
 
-  Promise.allSettled([
+  const avisos = await Promise.allSettled([
     cliente?.email
       ? sendOrderConfirmationEmail({ ...datosCorreo, to: cliente.email })
       : Promise.resolve({ sent: false }),
     sendNewOrderNotificationEmail(datosCorreo),
-  ]).then(results => {
-    results.forEach((resultado, indice) => {
-      if (resultado.status === 'rejected') {
-        console.error('No se pudo enviar un aviso de pedido', { aviso: indice + 1, errorName: resultado.reason?.name || 'Error' });
-      }
-    });
+  ]);
+  avisos.forEach((resultado, indice) => {
+    if (resultado.status === 'rejected') {
+      console.error('No se pudo enviar un aviso de pedido', { aviso: indice + 1, errorName: resultado.reason?.name || 'Error' });
+    }
   });
 
   // Un pedido nuevo cambia totalOrders/totalRevenue: invalidar la caché del

@@ -69,6 +69,7 @@ export const ErrorCodes = Object.freeze({
   // `code` sin mirar la tabla.
   PASSWORDS_MISMATCH: 'PASSWORDS_MISMATCH',
   INVALID_RESET_TOKEN: 'INVALID_RESET_TOKEN',
+  INVALID_VERIFICATION_LINK: 'INVALID_VERIFICATION_LINK',
   // Antes estos códigos se emitían como cadenas literales desde los
   // controladores, sin existir como clave aquí. El archivo declara que el
   // contrato es auditable leyéndolo, y `README.md` publica la tabla: cualquiera

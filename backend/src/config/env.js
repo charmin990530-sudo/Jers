@@ -280,10 +280,12 @@ export const SMTP_PORT = Number.parseInt(process.env.SMTP_PORT || '587', 10);
 export const SMTP_SECURE = process.env.SMTP_SECURE === 'true' || SMTP_PORT === 465;
 export const SMTP_USER = process.env.SMTP_USER || '';
 export const SMTP_PASS = process.env.SMTP_PASS || '';
+export const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 export const EMAIL_FROM = process.env.EMAIL_FROM || 'By Jers <noreply@byjers.com>';
+export const EMAIL_STORE_TO = process.env.EMAIL_STORE_TO || EMAIL_FROM;
 export const EMAIL_ENABLED = process.env.EMAIL_ENABLED !== 'false';
-if (NODE_ENV === 'production' && EMAIL_ENABLED && (!SMTP_HOST || !SMTP_USER || !SMTP_PASS)) {
-  throw new Error('SMTP_HOST, SMTP_USER y SMTP_PASS son obligatorios en producción');
+if (NODE_ENV === 'production' && EMAIL_ENABLED && !RESEND_API_KEY && (!SMTP_HOST || !SMTP_USER || !SMTP_PASS)) {
+  throw new Error('Configura RESEND_API_KEY o SMTP_HOST, SMTP_USER y SMTP_PASS en producción');
 }
 
 export const validateSecurityEnvironment = () => {

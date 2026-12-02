@@ -10,6 +10,8 @@
     @if (modo() === 'login') {
       <p class="eyebrow text-accent">Bienvenido de nuevo</p>
       <h1 class="titulo-auth">Ingresa a tu cuenta</h1>
+    } @else if (modo() === 'registro' && exito() && aviso()) {
+      <h1 class="titulo-auth">Confirma tu correo</h1>
     } @else if (modo() === 'registro') {
       <p class="eyebrow text-accent">Únete a By Jers</p>
       <h1 class="titulo-auth">Crea tu cuenta</h1>
@@ -21,7 +23,12 @@
       <h1 class="titulo-auth">Cambia tu contraseña</h1>
     }
 
-    @if (exito() && modo() !== 'reset-password') {
+    @if (exito() && modo() === 'registro' && aviso()) {
+      <p>{{ email }}</p>
+      <p class="aviso" role="status">{{ aviso() }}</p>
+      <p class="cambio"><a routerLink="/perfil">Ir a Mi perfil</a></p>
+      <button type="button" class="cardbtn" (click)="irAlDestino()">Continuar</button>
+    } @else if (exito() && modo() !== 'reset-password') {
       <p class="mensaje-exito" role="status">¡Listo! Redirigiendo…</p>
     } @else {
       <form class="formulario" #form="ngForm" (ngSubmit)="enviar()">

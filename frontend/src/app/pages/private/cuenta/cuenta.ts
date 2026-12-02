@@ -65,6 +65,21 @@ export class Cuenta {
     this.aviso.set('Tus datos quedaron actualizados.');
   }
 
+  async reenviarVerificacion(): Promise<void> {
+    if (this.guardando()) return;
+    this.guardando.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+    try {
+      const respuesta = await this.api.reenviarVerificacion();
+      if (!respuesta.ok) { this.fallo(respuesta); return; }
+      this.aviso.set(respuesta.msg);
+      if (respuesta.data?.emailVerificado) await this.cargar();
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
 
   cambiarPasswordActual(value: string): void { this.password.currentPassword = value; }
   cambiarPasswordNueva(value: string): void { this.password.newPassword = value; }

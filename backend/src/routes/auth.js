@@ -13,6 +13,7 @@ import {
   getCsrfToken,
   resetPassword,
   verifyEmail,
+  reenviarVerificacion,
   firebaseLogin,
 } from '../controllers/authController.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
@@ -41,6 +42,7 @@ router.get('/verify-email', verifyEmail);
 // RUTAS PROTEGIDAS (requieren autenticación)
 // ==========================================
 router.use(authenticate);
+router.post('/resend-verification', reenviarVerificacion);
 
 router.get('/me', getMe);
 router.post('/data-export', validate(schemas.exportData), exportData);

@@ -325,6 +325,7 @@ export class ApiService {
         return response;
     }
     changePassword(datos: any) { return this.request('/auth/password', { method: 'PATCH', body: datos }); }
+    reenviarVerificacion() { return this.request('/auth/resend-verification', { method: 'POST' }); }
     exportData(currentPassword: string) { return this.request('/auth/data-export', { method: 'POST', body: { currentPassword } }); }
     getDataRequests() { return this.request('/auth/data-requests'); }
     requestDataAction(datos: any) { return this.request('/auth/data-requests', { method: 'POST', body: datos }); }

@@ -12,16 +12,18 @@ import { ApiService } from '../../../core/services/api.service';
         <p>Espera un momento, estamos confirmando tu cuenta.</p>
       } @else if (estado() === 'ok') {
         <h1>¡Correo verificado!</h1>
-        <p>Tu cuenta ya está activa y más segura. Puedes iniciar sesión.</p>
+        <p>Ya confirmaste tu dirección de correo.</p>
       } @else {
         <h1>No se pudo verificar</h1>
-        <p>{{ mensaje() || 'El enlace no es válido o ha expirado. Pide uno nuevo e inténtalo de nuevo.' }}</p>
+        <p>{{ mensaje() || 'El enlace no es válido o ha vencido. Solicita otro desde Mi perfil.' }}</p>
       }
 
       <div class="acciones">
         <a routerLink="/tienda" class="btn">Volver a la página</a>
         @if (estado() === 'ok') {
           <a routerLink="/login" class="btn btn-primario">Iniciar sesión</a>
+        } @else if (estado() === 'error') {
+          <a routerLink="/perfil" class="btn btn-primario">Solicitar otro enlace</a>
         }
       </div>
     </section>
