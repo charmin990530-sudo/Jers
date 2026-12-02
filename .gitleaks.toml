@@ -10,3 +10,11 @@ condition = "AND"
 paths = ['''(?:^|/)backend/tests/(financial|register-aviso|register-enumeracion|redact)\.test\.js$''']
 regexTarget = "secret"
 regexes = ['''^(ClaveSegura123|MiClaveSecreta123)$''']
+
+# El spec del formulario de acceso usa contraseñas de ejemplo en el DOM.
+[[allowlists]]
+description = "Contraseñas ficticias del spec del formulario de acceso"
+condition = "AND"
+paths = ['''^frontend/src/app/pages/public/auth/auth\.spec\.ts$''']
+regexTarget = "secret"
+regexes = ['''^(ClaveSegura123|NuevaClave2026)$''']
