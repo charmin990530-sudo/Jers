@@ -27,14 +27,24 @@ export const solicitarSms = async telefono => {
   const limpiarReto = () => SmsChallenge.deleteOne({ _id: dia, reto, estado: 'reservado' });
   let respuesta;
   try {
-    const envio = await fetch('https://textbelt.com/text', {
+    const envio = await fetch('https://sms.to/api/v4/send', {
       method: 'POST', signal: AbortSignal.timeout(8000),
-      body: new URLSearchParams({ key: process.env.TEXTBELT_KEY || 'textbelt', sender: 'By Jers', phone: telefono, message: `By Jers: tu codigo es ${codigo}. Vence en 5 minutos. No lo compartas.` }),
+      headers: {
+        'Authorization': `Bearer ${process.env.SMS_TO_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        api_key: process.env.SMS_TO_KEY,
+        phone: telefono,
+        message: `By Jers: tu código es ${codigo}. Vence en 5 minutos. No lo compartas.`,
+        voice: false,
+        donor_name: 'By Jers',
+      }),
     });
     if (!envio.ok) throw smsNoDisponible();
     respuesta = await envio.json();
   } catch {
-    // Un corte después del envío no permite asegurar que quede cuota.
+    // Un corte después del envío no permite asegurar cuota.
     await limpiarReto();
     throw smsNoDisponible();
   }
