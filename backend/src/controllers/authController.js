@@ -309,6 +309,10 @@ export const firebaseLogin = asyncHandler(async (req, res) => {
   const identidad = email ? { email } : { telefonoAcceso: telefono };
   const cuentaVinculable = { ...identidad, firebaseUid: null, role: 'user', activo: true };
   let user = await User.findOne({ firebaseUid: decoded.uid }) || await User.findOne(cuentaVinculable);
+  // Si la cuenta local aún no había confirmado el correo, su contraseña pudo
+  // crearse sin demostrar propiedad. Al vincularla con Google se invalida esa
+  // contraseña y las sesiones previas; el acceso queda por el proveedor.
+  const vincularSinVerificar = Boolean(email && user && !user.firebaseUid && user.emailVerificado !== true);
 
   if (!user) {
     if (!aceptoTerminos || !aceptoPrivacidad) {
@@ -354,9 +358,14 @@ export const firebaseLogin = asyncHandler(async (req, res) => {
     actualizar.telefonoVerificado = true;
   }
 
+  const operacion = { $set: actualizar, $addToSet: { authProviders: provider } };
+  if (vincularSinVerificar) {
+    operacion.$unset = { password: 1, resetPasswordToken: 1, resetPasswordExpires: 1 };
+    operacion.$inc = { tokenVersion: 1 };
+  }
   const actualizado = await User.findOneAndUpdate({
     _id: user._id, activo: true, $or: [{ firebaseUid: decoded.uid }, cuentaVinculable],
-  }, { $set: actualizar, $addToSet: { authProviders: provider } }, { new: true });
+  }, operacion, { new: true });
   if (!actualizado) {
     throw new AppError('Usuario no encontrado o inactivo', 401, ErrorCodes.USER_NOT_FOUND);
   }

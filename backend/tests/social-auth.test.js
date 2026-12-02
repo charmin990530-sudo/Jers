@@ -75,7 +75,7 @@ it('crea una cuenta Google de un solo nombre con la identidad confirmada por Fir
 it('vincula una cuenta local existente cuando Google confirma el mismo correo', async () => {
   const local = await User.create({
     nombre: 'Cuenta', apellido: 'Local', email: 'google-vinculo@example.test',
-    emailVerificado: false, ...consentimiento,
+    emailVerificado: false, password: 'ClaveLocal123!', ...consentimiento,
   });
   verificarFirebase.mockResolvedValue({
     uid: 'google-vinculo', name: 'Cuenta Local', email: 'google-vinculo@example.test',
@@ -85,5 +85,12 @@ it('vincula una cuenta local existente cuando Google confirma el mismo correo', 
     .send({ idToken: 'fixture-de-prueba-de-google', ...consentimiento }).expect(200);
   expect(acceso.body.user.id).toBe(local.id);
   expect(acceso.body.user.emailVerificado).toBe(true);
-  expect((await User.findById(local.id)).firebaseUid).toBe('google-vinculo');
+
+  const vinculada = await User.findById(local.id).select('+password');
+  expect(vinculada.firebaseUid).toBe('google-vinculo');
+  expect(vinculada.password).toBeFalsy();
+  expect(vinculada.tokenVersion).toBe(local.tokenVersion + 1);
+  // La contraseña que existía sin correo verificado deja de servir.
+  await request(app).post('/api/auth/login')
+    .send({ email: local.email, password: 'ClaveLocal123!' }).expect(401);
 });
