@@ -58,6 +58,7 @@
     "glob": "14.0.7",
     "minimatch": "11.0.8",
     "@grpc/grpc-js": "1.14.7",
+    "tar": "^8.0.5",
     "karma": {
       "glob": "7.2.3",
       "minimatch": "3.1.5"
