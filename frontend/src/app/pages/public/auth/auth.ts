@@ -40,18 +40,17 @@ export class Auth {
     aceptoTerminos = false;
     aceptoPrivacidad = false;
 
-    // Firebase Authentication: Google y teléfono + OTP por SMS.
-    firebaseAcepto = false;
-    firebaseTelefono = '';
-    firebaseCodigo = '';
-    readonly firebaseSmsEnviado = signal(false);
+    aceptaAccesoAlternativo = false;
+    telefonoSms = '';
+    codigoSms = '';
+    readonly retoSms = signal<string | null>(null);
+
+    get aceptaAcceso(): boolean {
+        return this.aceptaAccesoAlternativo || (this.aceptoTerminos && this.aceptoPrivacidad);
+    }
 
     ngOnInit(): void {
         this.aplicarModo();
-    }
-
-    ngOnDestroy(): void {
-        this.firebase.limpiarRecaptcha();
     }
 
     /** El modo sale de la ruta, asi que la misma pantalla sirve para las cuatro. */
@@ -252,41 +251,52 @@ export class Auth {
     }
 
     async enviarCodigoSms(): Promise<void> {
+        if (this.cargando()) return;
         this.error.set(null);
-        const telefono = this.firebaseTelefono.trim();
+        this.aviso.set(null);
+        const telefono = this.telefonoSms.trim();
         if (!/^\+[1-9]\d{6,14}$/.test(telefono)) {
-            this.error.set('Usa número internacional E.164, por ejemplo +573001234567.');
+            this.error.set('Escribe tu número con el indicativo de país, por ejemplo +57 seguido del celular.');
             return;
         }
-        if (!this.firebaseAcepto && !(this.aceptoTerminos && this.aceptoPrivacidad)) {
-            this.error.set('Acepta los términos y la privacidad para continuar.');
+        if (!this.aceptaAcceso) {
+            this.error.set('Acepta los términos y la privacidad para solicitar el SMS.');
             return;
         }
         this.cargando.set(true);
         try {
-            await this.firebase.enviarCodigoSms(telefono, 'recaptcha-firebase');
-            this.firebaseSmsEnviado.set(true);
-            this.error.set(null);
-        } catch (error) {
-            this.error.set((error as Error)?.message || 'No se pudo enviar el SMS.');
+            const respuesta = await this.api.solicitarSms(telefono, this.aceptaAcceso);
+            if (!respuesta.ok) { this.error.set(respuesta.msg); return; }
+            this.telefonoSms = telefono;
+            this.retoSms.set(respuesta.data.reto);
+            this.aviso.set(respuesta.msg);
         } finally {
             this.cargando.set(false);
         }
     }
 
     async confirmarCodigoSms(): Promise<void> {
-        if (this.cargando()) return;
+        const reto = this.retoSms();
+        if (!reto || this.cargando()) return;
         this.error.set(null);
-        if (!this.firebaseCodigo.trim()) {
-            this.error.set('Ingresa el código recibido por SMS.');
+        if (!/^\d{6}$/.test(this.codigoSms.trim())) {
+            this.error.set('Escribe los seis dígitos del SMS.');
+            return;
+        }
+        if (!this.aceptaAcceso) {
+            this.error.set('Acepta los términos y la privacidad para continuar.');
             return;
         }
         this.cargando.set(true);
         try {
-            const idToken = await this.firebase.confirmarCodigoSms(this.firebaseCodigo);
-            await this.completarFirebase(idToken);
-        } catch (error) {
-            this.error.set((error as Error)?.message || 'No se pudo verificar el código.');
+            const respuesta = await this.api.confirmarSms(this.telefonoSms, reto, this.codigoSms.trim(), this.aceptaAcceso);
+            if (!respuesta.ok) { this.error.set(respuesta.msg); return; }
+            this.codigoSms = '';
+            this.retoSms.set(null);
+            this.aviso.set(null);
+            this.exito.set(true);
+            this.irAlDestino();
+        } finally {
             this.cargando.set(false);
         }
     }
@@ -294,8 +304,8 @@ export class Auth {
     private async completarFirebase(idToken: string): Promise<void> {
         const respuesta = await this.api.firebaseLogin(
             idToken,
-            this.aceptoTerminos || this.firebaseAcepto,
-            this.aceptoPrivacidad || this.firebaseAcepto,
+            this.aceptaAcceso,
+            this.aceptaAcceso,
         );
         this.cargando.set(false);
         if (!respuesta.ok) {

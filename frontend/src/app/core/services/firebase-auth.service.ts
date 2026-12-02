@@ -1,7 +1,7 @@
 import { DOCUMENT, inject } from '@angular/core';
 import { Injectable } from '@angular/core';
 import type { FirebaseOptions } from 'firebase/app';
-import type { Auth, ConfirmationResult, RecaptchaVerifier } from 'firebase/auth';
+import type { Auth } from 'firebase/auth';
 
 const REQUIRED_KEYS = ['apiKey', 'authDomain', 'projectId', 'appId'] as const;
 
@@ -9,8 +9,6 @@ const REQUIRED_KEYS = ['apiKey', 'authDomain', 'projectId', 'appId'] as const;
 export class FirebaseAuthService {
     private doc = inject(DOCUMENT);
     private authPromise: Promise<Auth> | null = null;
-    private recaptcha: RecaptchaVerifier | null = null;
-    private confirmationResult: ConfirmationResult | null = null;
 
     readonly firebaseConfigured = this.leerConfiguracion() !== null;
 
@@ -53,36 +51,10 @@ export class FirebaseAuthService {
         return result.user.getIdToken();
     }
 
-    async enviarCodigoSms(telefonoE164: string, containerId: string): Promise<void> {
-        const auth = await this.auth();
-        const { RecaptchaVerifier, signInWithPhoneNumber } = await import('firebase/auth');
-        this.limpiarRecaptcha();
-        const verifier = new RecaptchaVerifier(auth, containerId, { size: 'invisible' });
-        this.recaptcha = verifier;
-        try {
-            this.confirmationResult = await signInWithPhoneNumber(auth, telefonoE164, verifier);
-        } catch (error) {
-            this.limpiarRecaptcha();
-            throw error;
-        }
-    }
-
-    async confirmarCodigoSms(codigo: string): Promise<string> {
-        if (!this.confirmationResult) throw new Error('Primero envía el código por SMS.');
-        const credential = await this.confirmationResult.confirm(codigo.trim());
-        return credential.user.getIdToken();
-    }
-
     async salirFirebase(): Promise<void> {
         if (!this.authPromise) return;
         const auth = await this.authPromise;
         const { signOut } = await import('firebase/auth');
         await signOut(auth);
-    }
-
-    limpiarRecaptcha(): void {
-        this.recaptcha?.clear();
-        this.recaptcha = null;
-        this.confirmationResult = null;
     }
 }

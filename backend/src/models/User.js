@@ -62,7 +62,7 @@ const userSchema = new mongoose.Schema({
   },
   apellido: {
     type: String,
-    required: [true, 'El apellido es obligatorio'],
+    required: [function () { return !this.authProviders?.length; }, 'El apellido es obligatorio'],
     trim: true,
     maxlength: [50, 'El apellido no puede exceder 50 caracteres'],
   },
@@ -94,6 +94,7 @@ const userSchema = new mongoose.Schema({
   verificacionSolicitadaEn: Date,
   verificacionEnviadaEn: Date,
   telefonoVerificado: { type: Boolean, default: false }, // Teléfono verificado por Firebase/OTP
+  telefonoAcceso: { type: String, unique: true, sparse: true }, // Identidad verificada, independiente del teléfono editable de contacto.
   ultimoAcceso: { type: Date },                  // Tracking actividad
   tokenVersion: { type: Number, default: 0, min: 0 },
 
@@ -115,7 +116,7 @@ const userSchema = new mongoose.Schema({
 
 // Virtual: nombre completo (no se guarda en BD, se computa al leer)
 userSchema.virtual('nombreCompleto').get(function () {
-  return `${this.nombre} ${this.apellido}`;
+  return [this.nombre, this.apellido].filter(Boolean).join(' ');
 });
 
 // Middleware pre-save: Hashear password ANTES de guardar

@@ -26,8 +26,30 @@ describe('Recuperación de contraseña', () => {
   };
 
   beforeEach(() => {
-    api = jasmine.createSpyObj('ApiService', ['forgotPassword', 'resetPassword', 'getMe', 'login', 'register']);
+    api = jasmine.createSpyObj('ApiService', ['forgotPassword', 'resetPassword', 'getMe', 'login', 'register', 'solicitarSms', 'confirmarSms']);
     api.getMe.and.resolveTo({ ok: true, msg: '', data: {} });
+  });
+
+  it('muestra el campo del código solo después de solicitar el SMS con consentimiento', async () => {
+    api.solicitarSms.and.resolveTo({ ok: true, msg: 'Código solicitado', data: { reto: 'reto-de-prueba' } });
+    const auth = crear('registro');
+    auth.telefonoSms = '+573000000000';
+    await auth.enviarCodigoSms();
+    expect(api.solicitarSms).not.toHaveBeenCalled();
+    auth.aceptaAccesoAlternativo = true;
+    await auth.enviarCodigoSms();
+    expect(api.solicitarSms).toHaveBeenCalledWith('+573000000000', true);
+    expect(auth.retoSms()).toBe('reto-de-prueba');
+  });
+
+  it('muestra la cuota agotada sin pedir un código que no se envió', async () => {
+    api.solicitarSms.and.resolveTo({ ok: false, msg: 'El SMS gratuito de hoy ya se solicitó.', data: {} });
+    const auth = crear('login');
+    auth.telefonoSms = '+573000000000';
+    auth.aceptaAccesoAlternativo = true;
+    await auth.enviarCodigoSms();
+    expect(auth.retoSms()).toBeNull();
+    expect(auth.error()).toContain('hoy');
   });
 
   for (const enviado of [true, false]) {

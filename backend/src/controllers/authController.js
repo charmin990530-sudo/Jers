@@ -30,6 +30,7 @@ import { User } from '../models/index.js';
 import { JWT_SECRET, JWT_ALGORITHM, JWT_ISSUER, JWT_AUDIENCE, JWT_EXPIRES_IN, SESSION_EXPIRES_IN, REMEMBER_ME_EXPIRES_IN, ADMIN_SESSION_EXPIRES_IN, getDurationMs, JWT_COOKIE_NAME, COOKIE_SECURE, COOKIE_SAME_SITE, FRONTEND_URL, EMAIL_ENABLED } from '../config/env.js';
 import { sendPasswordResetEmail, sendDuplicateRegistrationEmail, sendWelcomeEmail, sendVerificationEmail } from '../services/emailService.js';
 import { verifyFirebaseIdToken } from '../services/firebaseAdmin.js';
+import { solicitarSms, validarCodigoSms, consumirCodigoSms } from '../services/smsVerification.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { ErrorCodes } from '../middleware/apiError.js';
 
@@ -265,6 +266,27 @@ export const login = asyncHandler(async (req, res, next) => {
   await sendTokenResponse(user, 200, res, 'Inicio de sesión exitoso', rememberMe === true);
 });
 
+export const iniciarSms = asyncHandler(async (req, res) => {
+  const reto = await solicitarSms(req.body.telefono);
+  res.status(202).json({ success: true, reto, message: 'Código solicitado. Escríbelo en los próximos cinco minutos.' });
+});
+
+export const confirmarSms = asyncHandler(async (req, res) => {
+  const { reto, telefono, codigo } = req.body;
+  await validarCodigoSms(reto, telefono, codigo);
+  const ahora = new Date();
+  const user = await User.findOneAndUpdate({ telefonoAcceso: telefono }, {
+    $setOnInsert: {
+      nombre: 'Cliente', telefono, telefonoVerificado: true,
+      aceptoTerminos: true, aceptoPrivacidad: true, fechaAceptacionTerminos: ahora, fechaAceptacionPrivacidad: ahora,
+    },
+    $addToSet: { authProviders: 'sms' },
+  }, { upsert: true, new: true, runValidators: true });
+  if (!user.activo) throw new AppError('Cuenta inactiva.', 401, ErrorCodes.USER_NOT_FOUND);
+  await consumirCodigoSms(reto);
+  await sendTokenResponse(user, 200, res, 'Celular confirmado.');
+});
+
 /**
  * POST /api/auth/firebase
  * Firebase verifica Google o teléfono+OTP; nuestra API verifica el ID token,
@@ -274,14 +296,13 @@ export const firebaseLogin = asyncHandler(async (req, res) => {
   const { idToken, aceptoTerminos, aceptoPrivacidad } = req.body;
   const decoded = await verifyFirebaseIdToken(idToken);
   const provider = decoded.firebase?.sign_in_provider;
-  const email = typeof decoded.email === 'string' ? decoded.email.toLowerCase().trim() : undefined;
-  const telefono = typeof decoded.phone_number === 'string' ? decoded.phone_number.trim() : undefined;
+  const email = provider === 'google.com' && decoded.email_verified === true && typeof decoded.email === 'string' ? decoded.email.toLowerCase().trim() : undefined;
+  const telefono = provider === 'phone' && typeof decoded.phone_number === 'string' ? decoded.phone_number.trim() : undefined;
+  if (!email && !telefono) throw new AppError('El proveedor debe confirmar tu correo o celular.', 403, ErrorCodes.FIREBASE_TOKEN_INVALID);
 
-  const identidades = [{ firebaseUid: decoded.uid }];
-  if (email) identidades.push({ email });
-  if (telefono) identidades.push({ telefono });
-
-  let user = await User.findOne({ $or: identidades });
+  const identidad = email ? { email, emailVerificado: true } : { telefonoAcceso: telefono };
+  const cuentaVinculable = { ...identidad, firebaseUid: null, role: 'user', activo: true };
+  let user = await User.findOne({ firebaseUid: decoded.uid }) || await User.findOne(cuentaVinculable);
 
   if (!user) {
     if (!aceptoTerminos || !aceptoPrivacidad) {
@@ -303,22 +324,19 @@ export const firebaseLogin = asyncHandler(async (req, res) => {
       telefonoVerificado: provider === 'phone',
     };
     if (email) crear.email = email;
-    if (telefono) crear.telefono = telefono;
+    if (telefono) { crear.telefono = telefono; crear.telefonoAcceso = telefono; }
 
     try {
       user = await User.create(crear);
     } catch (error) {
       if (error.code !== 11000) throw error;
-      user = await User.findOne({ $or: identidades });
-      if (!user) throw error;
+      user = await User.findOne({ firebaseUid: decoded.uid });
+      if (!user) throw new AppError('Accede con tu método habitual y confirma tu correo desde Mi perfil.', 409, ErrorCodes.FIREBASE_ACCOUNT_REQUIRED);
     }
   }
 
-  const providers = new Set([...(user.authProviders || []), provider].filter(Boolean));
   const actualizar = {
     firebaseUid: decoded.uid,
-    authProviders: [...providers],
-    ultimoAcceso: new Date(),
   };
 
   if (email && provider === 'google.com' && decoded.email_verified === true) {
@@ -326,13 +344,14 @@ export const firebaseLogin = asyncHandler(async (req, res) => {
     actualizar.emailVerificado = true;
   }
   if (telefono && provider === 'phone') {
-    actualizar.telefono = telefono;
+    actualizar.telefonoAcceso = telefono;
     actualizar.telefonoVerificado = true;
   }
 
-  await User.findByIdAndUpdate(user._id, actualizar);
-  const actualizado = await User.findById(user._id);
-  if (!actualizado || !actualizado.activo) {
+  const actualizado = await User.findOneAndUpdate({
+    _id: user._id, activo: true, $or: [{ firebaseUid: decoded.uid }, cuentaVinculable],
+  }, { $set: actualizar, $addToSet: { authProviders: provider } }, { new: true });
+  if (!actualizado) {
     throw new AppError('Usuario no encontrado o inactivo', 401, ErrorCodes.USER_NOT_FOUND);
   }
 

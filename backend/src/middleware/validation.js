@@ -134,6 +134,14 @@ export const schemas = {
   }),
 
   // POST /api/auth/firebase
+  solicitarSms: z.object({
+    telefono: z.string().regex(/^\+[1-9]\d{6,14}$/, 'Usa el número con su indicativo de país.'),
+    aceptoTerminos: z.literal(true), aceptoPrivacidad: z.literal(true),
+  }).strict(),
+  confirmarSms: z.object({
+    telefono: z.string().regex(/^\+[1-9]\d{6,14}$/), reto: z.uuid(), codigo: z.string().regex(/^\d{6}$/),
+    aceptoTerminos: z.literal(true), aceptoPrivacidad: z.literal(true),
+  }).strict(),
   firebaseLogin: z.object({
     idToken: z.string().min(20).max(5000),
     aceptoTerminos: z.boolean().optional().default(false),

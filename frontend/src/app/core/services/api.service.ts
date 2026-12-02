@@ -271,27 +271,30 @@ export class ApiService {
         return r;
     }
 
-    async login(credenciales: any): Promise<ApiResponse> {
-        const r = await this.request('/auth/login', { method: 'POST', body: credenciales });
-        if (r.ok) {
-            this.expirada = false;
-            this.notificarSesion(r.data?.user ?? null);
-            void this.refrescarCarrito();
-        }
-        return r;
+    login(credenciales: any): Promise<ApiResponse> {
+        return this.abrirSesion('/auth/login', credenciales);
     }
 
-    async firebaseLogin(idToken: string, aceptoTerminos: boolean, aceptoPrivacidad: boolean): Promise<ApiResponse> {
-        const r = await this.request('/auth/firebase', {
-            method: 'POST',
-            body: { idToken, aceptoTerminos, aceptoPrivacidad },
-        });
-        if (r.ok) {
+    firebaseLogin(idToken: string, aceptoTerminos: boolean, aceptoPrivacidad: boolean): Promise<ApiResponse> {
+        return this.abrirSesion('/auth/firebase', { idToken, aceptoTerminos, aceptoPrivacidad });
+    }
+
+    solicitarSms(telefono: string, acepta: boolean): Promise<ApiResponse> {
+        return this.request('/auth/sms/request', { method: 'POST', body: { telefono, aceptoTerminos: acepta, aceptoPrivacidad: acepta } });
+    }
+
+    confirmarSms(telefono: string, reto: string, codigo: string, acepta: boolean): Promise<ApiResponse> {
+        return this.abrirSesion('/auth/sms/verify', { telefono, reto, codigo, aceptoTerminos: acepta, aceptoPrivacidad: acepta });
+    }
+
+    private async abrirSesion(endpoint: string, body: unknown): Promise<ApiResponse> {
+        const respuesta = await this.request(endpoint, { method: 'POST', body });
+        if (respuesta.ok) {
             this.expirada = false;
-            this.notificarSesion(r.data?.user ?? null);
+            this.notificarSesion(respuesta.data?.user ?? null);
             void this.refrescarCarrito();
         }
-        return r;
+        return respuesta;
     }
 
     async logout(): Promise<ApiResponse> {
