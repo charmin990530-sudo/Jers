@@ -23,11 +23,6 @@ import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { ErrorCodes } from '../middleware/apiError.js';
 import { withTransaction, detectTransactionSupport } from '../services/transaction.js';
 import { restoreOrderStock, undoRestoredStock } from '../services/inventory.js';
-import {
-  leerCacheDashboard,
-  escribirCacheDashboard,
-  invalidarCacheDashboard,
-} from '../services/dashboardCache.js';
 
 /**
  * POST /api/admin/productos
@@ -405,11 +400,8 @@ export const updateAdminOrder = asyncHandler(async (req, res, next) => {
     order = await Order.findOneAndUpdate(mutationFilter, { $set: changes }, { new: true, runValidators: true });
     if (!order) return next(new AppError('El pedido cambió simultáneamente; actualiza antes de continuar', 409, ErrorCodes.ORDER_STATE_CHANGED));
   }
-  // El pedido cambió (estado, pago o ambas): la caché del dashboard ya no
-  // refleja la base. Invalidar aquí asegura que el panel muestre los números
-  // nuevos en la siguiente lectura (los tests leen antes/después y esperan
-  // el valor fresco).
-  invalidarCacheDashboard();
+  // El panel vuelve a consultar la base en la siguiente lectura (los tests
+  // leen antes/después y esperan el valor fresco).
   await order.populate('usuario', 'nombre apellido email telefono');
   res.status(200).json({ success: true, message: 'Pedido actualizado', order });
 });
@@ -425,17 +417,10 @@ export const updateAdminOrder = asyncHandler(async (req, res, next) => {
  * El total facturado es la suma de `total` de los pedidos PAGADOS, excluyendo los
  * cancelados y los reembolsados. Es dinero cobrado, no dinero pedido.
  *
- * CACHE (services/dashboardCache.js):
- * Las estadísticas se cachean 45 s en memoria y se invalidan en cada mutación de
- * pedidos. Sin caché, el panel reabierto cada pocos segundos disparaba las 5
- * consultas aunque nadie hubiera tocado la base desde la anterior.
+ * Se consulta la BD en cada lectura: una caché por proceso no se invalida cuando
+ * otra instancia de Vercel crea usuarios/productos o modifica un pedido.
  */
 export const getDashboardStats = asyncHandler(async (req, res) => {
-  const cacheado = leerCacheDashboard();
-  if (cacheado) {
-    return res.status(200).json({ success: true, stats: cacheado });
-  }
-
   const [totalUsers, totalProducts, totalOrders, recentOrders, facets] = await Promise.all([
     User.countDocuments(),
     Product.countDocuments(),
@@ -476,8 +461,6 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
     }, {}),
     recentOrders,
   };
-
-  escribirCacheDashboard(stats);
 
   res.status(200).json({ success: true, stats });
 });

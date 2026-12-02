@@ -1,0 +1,40 @@
+<section aria-labelledby="usuarios-titulo" [attr.aria-busy]="cargando()">
+  <h2 id="usuarios-titulo">Personas registradas</h2>
+  <form class="busqueda" (ngSubmit)="buscar()">
+    <label for="buscar-usuarios">Buscar por nombre o correo</label>
+    <input id="buscar-usuarios" name="busqueda" type="search" maxlength="100" [(ngModel)]="busqueda" />
+    <button class="btn" type="submit" [disabled]="cargando()">Buscar</button>
+  </form>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button class="btn" type="button" (click)="cargar()" [disabled]="cargando()">Reintentar</button>
+  }
+  @if (cargando()) { <p role="status">Cargando personas…</p> }
+  @else if (!error()) {
+    <p role="status">{{ total() }} {{ total() === 1 ? 'persona registrada' : 'personas registradas' }}</p>
+    <div class="tabla-scroll" tabindex="0" role="region" aria-label="Lista de personas registradas">
+      <table>
+        <thead><tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Celular</th><th scope="col">Perfil</th><th scope="col">Estado</th><th scope="col">Registro</th></tr></thead>
+        <tbody>
+          @for (usuario of usuarios(); track usuario._id) {
+            <tr>
+              <td>{{ usuario.nombre }} {{ usuario.apellido }}</td>
+              <td>{{ usuario.email || 'Sin correo asociado' }}@if (usuario.email) { <small>{{ usuario.emailVerificado ? 'Confirmado' : 'Sin confirmar' }}</small> }</td>
+              <td>{{ usuario.telefono || '—' }}</td>
+              <td>{{ usuario.role === 'admin' ? 'Administrador' : 'Cliente' }}</td>
+              <td>{{ usuario.activo ? 'Activo' : 'Inactivo' }}</td>
+              <td>{{ formatearFecha(usuario.createdAt) }}</td>
+            </tr>
+          } @empty { <tr><td colspan="6">No hay personas que coincidan con la búsqueda.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    @if (paginas() > 1) {
+      <nav class="paginacion" aria-label="Páginas de usuarios">
+        <button class="btn" type="button" [disabled]="pagina() <= 1" (click)="cargar(pagina() - 1)">Anterior</button>
+        <span>Página {{ pagina() }} de {{ paginas() }}</span>
+        <button class="btn" type="button" [disabled]="pagina() >= paginas()" (click)="cargar(pagina() + 1)">Siguiente</button>
+      </nav>
+    }
+  }
+</section>

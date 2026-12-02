@@ -4,8 +4,10 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { etiquetaEstado, formatearFecha, formatearPrecio, mensajeError } from '../../shared/utils/format';
 import { GestionCatalogo } from './gestion/gestion';
+import type { ProductoEdicion } from './gestion/gestion';
+import { AdminUsuarios } from './usuarios/usuarios';
 
-type Tab = 'resumen' | 'productos' | 'pedidos' | 'gestion';
+type Tab = 'resumen' | 'productos' | 'pedidos' | 'gestion' | 'usuarios';
 
 interface UsuarioResumen {
     nombre?: string;
@@ -24,7 +26,7 @@ interface PedidoAdmin {
     items?: { nombre?: string; cantidad?: number; precioUnitario?: number }[];
 }
 
-interface ProductoAdmin {
+interface ProductoAdmin extends ProductoEdicion {
     _id?: string;
     nombre?: string;
     precio?: number;
@@ -37,8 +39,8 @@ interface ProductoAdmin {
 
 /** Lo que el administrador puede cambiar de un producto sin salir del panel. */
 interface BorradorProducto {
-    precio: number;
-    stock: number;
+    precio: number | null;
+    stock: number | null;
     activo: boolean;
 }
 
@@ -62,7 +64,7 @@ const SIGUIENTE_ESTADO: Record<string, string> = {
 
 @Component({
     selector: 'app-admin',
-    imports: [RouterLink, FormsModule, GestionCatalogo],
+    imports: [RouterLink, FormsModule, GestionCatalogo, AdminUsuarios],
     templateUrl: './admin.html',
     styleUrl: './admin.scss',
 })
@@ -73,6 +75,7 @@ export class Admin {
     readonly acceso = signal<'comprobando' | 'ok' | 'login' | 'denegado'>('comprobando');
     readonly estadisticas = signal<Estadisticas | null>(null);
     readonly productos = signal<ProductoAdmin[]>([]);
+    readonly productoEdicion = signal<ProductoEdicion | null>(null);
     readonly pedidos = signal<PedidoAdmin[]>([]);
     readonly cargando = signal(true);
     readonly cargandoTab = signal(false);
@@ -136,10 +139,19 @@ export class Admin {
     }
 
     async actualizarCatalogo(): Promise<void> {
+        this.productoEdicion.set(null);
         await Promise.all([this.cargarProductos(), this.cargarResumen()]);
     }
 
+    editarProducto(producto: ProductoAdmin): void {
+        this.productoEdicion.set(producto);
+        this.tab.set('gestion');
+        this.aviso.set(null);
+        this.error.set(null);
+    }
+
     async cambiarTab(tab: Tab): Promise<void> {
+        this.productoEdicion.set(null);
         this.tab.set(tab);
         this.aviso.set(null);
         if (tab === 'resumen') {
@@ -249,7 +261,7 @@ export class Admin {
     }
 
     /** Valor del campo en edicion (o el del producto si no se ha tocado). */
-    valor(producto: ProductoAdmin, campo: keyof BorradorProducto): number | boolean {
+    valor(producto: ProductoAdmin, campo: keyof BorradorProducto): number | boolean | null {
         const borrador = this.borradores()[this.claveDe(producto)];
         if (borrador) return borrador[campo];
         if (campo === 'activo') return producto.activo !== false;
@@ -257,11 +269,11 @@ export class Admin {
     }
 
     /** Escribe en el borrador. No guarda: el guardado es explicito. */
-    cambiar(producto: ProductoAdmin, campo: keyof BorradorProducto, valor: number | boolean): void {
+    cambiar(producto: ProductoAdmin, campo: keyof BorradorProducto, valor: number | boolean | null): void {
         const clave = this.claveDe(producto);
         const base: BorradorProducto = {
-            precio: Number(this.valor(producto, 'precio')) || 0,
-            stock: Number(this.valor(producto, 'stock')) || 0,
+            precio: this.valor(producto, 'precio') as number | null,
+            stock: this.valor(producto, 'stock') as number | null,
             activo: this.valor(producto, 'activo') !== false,
         };
         this.borradores.update((borradores) => ({ ...borradores, [clave]: { ...base, [campo]: valor } }));
@@ -271,18 +283,18 @@ export class Admin {
         const id = producto._id;
         if (!id || this.guardandoId()) return;
 
-        const precio = Number(this.valor(producto, 'precio'));
-        const stock = Number(this.valor(producto, 'stock'));
+        const precio = this.valor(producto, 'precio');
+        const stock = this.valor(producto, 'stock');
         const activo = this.valor(producto, 'activo') !== false;
 
         // Los importes son enteros (la moneda no tiene centavos) y el stock no
         // puede ser negativo: se comprueba aqui para que el error salga pegado
         // al campo y no como un 400 generico del servidor.
-        if (!Number.isInteger(precio) || precio < 0) {
+        if (typeof precio !== 'number' || !Number.isSafeInteger(precio) || precio < 0) {
             this.aviso.set('El precio debe ser un número entero mayor o igual que 0.');
             return;
         }
-        if (!Number.isInteger(stock) || stock < 0) {
+        if (typeof stock !== 'number' || !Number.isSafeInteger(stock) || stock < 0) {
             this.aviso.set('El stock debe ser un número entero mayor o igual que 0.');
             return;
         }

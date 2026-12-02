@@ -1,7 +1,7 @@
 <section class="editor-page editor-admin">
   <h2>Gestionar catálogo y mensajes</h2>
   <nav class="editor-nav" aria-label="Gestión del catálogo">
-    <button type="button" [class.activo]="seccion() === 'producto'" (click)="cambiarSeccion('producto')">Nuevo producto</button>
+    <button type="button" [class.activo]="seccion() === 'producto'" (click)="cambiarSeccion('producto')">{{ productoId() ? 'Editar producto' : 'Nuevo producto' }}</button>
     <button type="button" [class.activo]="seccion() === 'categorias'" (click)="cambiarSeccion('categorias')">Categorías</button>
     <button type="button" [class.activo]="seccion() === 'marcas'" (click)="cambiarSeccion('marcas')">Marcas</button>
     <button type="button" [class.activo]="seccion() === 'mensajes'" (click)="cambiarSeccion('mensajes')">Mensajes</button>
@@ -12,7 +12,7 @@
   @if (cargando()) { <p class="empty" role="status">Cargando datos…</p> }
   @else if (seccion() === 'producto') {
     <form class="panel" #productForm="ngForm" (ngSubmit)="crearProducto()">
-      <h2>Nuevo producto</h2>
+      <h2>{{ productoId() ? 'Editar producto' : 'Nuevo producto' }}</h2>
       @if (!activas().length || !marcasActivas().length) { <p class="message">Antes de crear un producto, registra una categoría y una marca activas desde las pestañas de arriba.</p> }
       <div class="fields">
         <label class="field wide">Nombre del producto<input name="nombreProducto" [(ngModel)]="producto.nombre" required minlength="2" maxlength="100" /></label>
@@ -27,7 +27,7 @@
       </div>
       @if (imagenValida(producto.imagen.trim())) { <img class="preview" [src]="producto.imagen.trim()" alt="Vista previa de la imagen del producto" /> }
       <div class="checks"><label class="check"><input type="checkbox" name="destacado" [(ngModel)]="producto.destacado" />Destacar en novedades</label><label class="check"><input type="checkbox" name="enPromocion" [(ngModel)]="producto.enPromocion" />Mostrar en promociones</label><label class="check"><input type="checkbox" name="activo" [(ngModel)]="producto.activo" />Visible en la tienda</label></div>
-      <div class="actions"><button type="submit" class="btn" [disabled]="guardando() || productForm.invalid || !activas().length || !marcasActivas().length">{{ guardando() ? 'Creando…' : 'Crear producto' }}</button></div>
+      <div class="actions"><button type="submit" class="btn" [disabled]="guardando() || productForm.invalid || !activas().length || !marcasActivas().length">{{ guardando() ? 'Guardando…' : productoId() ? 'Guardar cambios' : 'Crear producto' }}</button>@if (productoId()) { <button class="btn secondary" type="button" [disabled]="guardando()" (click)="nuevoProducto()">Cancelar edición</button> }</div>
     </form>
   } @else if (seccion() === 'categorias' || seccion() === 'marcas') {
     <div class="entity-grid">

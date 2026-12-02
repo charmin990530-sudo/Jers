@@ -58,6 +58,20 @@ describe('Edición de productos en el panel', () => {
         expect(admin.aviso()).toContain('stock');
     });
 
+    it('no convierte un precio vacío en cero al editar después el stock', async () => {
+        admin.cambiar(producto, 'precio', null);
+        admin.cambiar(producto, 'stock', 9);
+        await admin.guardarProducto(producto);
+        expect(admin.valor(producto, 'precio')).toBeNull();
+        expect(api.updateAdminProduct).not.toHaveBeenCalled();
+    });
+
+    it('rechaza un stock vacío en vez de agotar el producto', async () => {
+        admin.cambiar(producto, 'stock', null);
+        await admin.guardarProducto(producto);
+        expect(api.updateAdminProduct).not.toHaveBeenCalled();
+    });
+
     it('muestra el error del servidor sin perder lo escrito', async () => {
         api.updateAdminProduct.and.resolveTo({
             ok: false,

@@ -77,7 +77,7 @@ export const getUsers = asyncHandler(async (req, res) => {
 
   const [users, total] = await Promise.all([
     User.find(filter)
-      .select('nombre apellido email role activo createdAt ultimoAcceso')
+      .select('nombre apellido email telefono emailVerificado role activo createdAt ultimoAcceso')
       .sort({ createdAt: -1 })       // Más recientes primero
       .skip(skip)
       .limit(limit)

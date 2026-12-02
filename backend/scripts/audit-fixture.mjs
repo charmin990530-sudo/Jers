@@ -1,6 +1,6 @@
 /** Entorno desechable de auditoría. Nunca conecta a la BD configurada del usuario. */
 import { randomBytes } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
@@ -22,6 +22,7 @@ export async function startAuditFixture() {
       HOST: '127.0.0.1', PORT: '3137', FRONTEND_URL: origin, API_ORIGIN: origin, FRONTEND_ALLOWED_ORIGINS: origin,
       COOKIE_SECURE: 'false', COOKIE_SAME_SITE: 'lax', RATE_LIMIT_STORE: 'memory', REDIS_ENABLED: 'false',
       EMAIL_ENABLED: 'false', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', SENTRY_DSN: '', SERVE_STATIC: 'true',
+      STATIC_DIR: fileURLToPath(new URL('../../frontend/dist/angular/browser/', import.meta.url)),
       RATE_LIMIT_MAX_REQUESTS: '100000', AUTH_RATE_LIMIT_MAX_REQUESTS: '100000', CONTACT_RATE_LIMIT_MAX_REQUESTS: '100000',
     });
     await mongoose.connect(process.env.MONGODB_URI);

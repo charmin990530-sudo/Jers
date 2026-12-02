@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { playGuestStudio, playStudio } from './audit-studio.mjs';
 import { startAuditFixture } from './audit-fixture.mjs';
+import { auditAdmin } from './audit-admin.mjs';
 
 const { chromium, webkit } = await import(process.env.AUDIT_PLAYWRIGHT_MODULE || 'playwright');
 const engine = process.env.AUDIT_BROWSER || 'chromium';
@@ -98,7 +99,10 @@ try {
   const created = (await createdResponse.json()).order;
   await page.getByRole('heading', { name: '¡Pedido creado!' }).waitFor();
   check('descuento y total calculados en servidor', created.descuento === 5000 && created.total === 71400);
-  check('confirmación manual, sin PII en WhatsApp', Boolean(created.whatsappUrl) && !decodeURIComponent(created.whatsappUrl).includes('Calle Ficticia'));
+  const whatsapp = new URL(created.whatsappUrl);
+  check('confirmación manual con el desglose solicitado, sin enviar mensajes', whatsapp.origin === 'https://wa.me'
+    && whatsapp.searchParams.get('text').includes(created.numeroOrden)
+    && whatsapp.searchParams.get('text').includes('Total a pagar:'));
   await page.goto(fixture.origin + '/pedidos');
   await page.locator('.pedido-numero').waitFor();
   check('pedido en historial', (await page.locator('.pedido-numero').innerText()) === created.numeroOrden);
@@ -159,6 +163,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.stat')?.textContent.includes('71.400'));
   check('ingresos tras conciliación', (await page.locator('.stat').first().innerText()).includes('71.400'));
   check('inventario descontado por las cinco unidades pedidas', (await fixture.models.Product.findById(fixture.productId)).stock === 15);
+  await auditAdmin(page, fixture, check, artifactDir, engine);
   const responsive = [];
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });

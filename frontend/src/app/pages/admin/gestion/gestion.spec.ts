@@ -5,7 +5,7 @@ import { ApiService } from '../../../core/services/api.service';
 describe('Altas del catálogo',()=>{
   let component:GestionCatalogo; let api:jasmine.SpyObj<ApiService>;
   beforeEach(()=>{
-    api=jasmine.createSpyObj('ApiService',['createAdminProduct','createAdminBrand','createAdminCategory','updateAdminBrand','updateAdminCategory','getAdminBrands','getAdminCategories']);
+    api=jasmine.createSpyObj('ApiService',['createAdminProduct','updateAdminProduct','createAdminBrand','createAdminCategory','updateAdminBrand','updateAdminCategory','getAdminBrands','getAdminCategories']);
     TestBed.configureTestingModule({providers:[{provide:ApiService,useValue:api}]});
     component=TestBed.runInInjectionContext(()=>new GestionCatalogo());
     component.cargando.set(false);component.categorias.set([{_id:'categoria',nombre:'rostro'}]);component.marcas.set([{_id:'marca',nombre:'Jers'}]);
@@ -32,5 +32,16 @@ describe('Altas del catálogo',()=>{
     api.createAdminProduct.and.resolveTo({ok:true,msg:'',data:{product:{_id:'nuevo'}}});
     await component.crearProducto();const body=api.createAdminProduct.calls.first().args[0];
     expect(body.imagenes[0].esPrincipal).toBeTrue();expect(body.precioAnterior).toBeUndefined();expect(component.producto.nombre).toBe('');
+  });
+  it('edita la ficha existente y conserva imágenes secundarias y su posición',async()=>{
+    component.productoEdicion={_id:'producto',nombre:'Labial Prueba',descripcion:'Descripción original completa',categoria:{_id:'categoria'},marca:{_id:'marca'},precio:29000,precioAnterior:35000,stock:5,
+      imagenes:[{url:'/img/principal.webp',esPrincipal:true,posicion:'top'},{url:'/img/secundaria.webp',posicion:'bottom'}]};
+    component.producto.nombre='Labial editado'; component.producto.precioAnterior=null;
+    api.updateAdminProduct.and.resolveTo({ok:true,msg:'',data:{product:{_id:'producto'}}});
+    await component.crearProducto();
+    expect(api.createAdminProduct).not.toHaveBeenCalled();
+    const [id,body]=api.updateAdminProduct.calls.first().args;
+    expect(id).toBe('producto');expect(body.nombre).toBe('Labial editado');expect(body.precioAnterior).toBeNull();
+    expect(body.imagenes).toHaveSize(2);expect(body.imagenes[0].posicion).toBe('top');expect(body.imagenes[1].url).toBe('/img/secundaria.webp');
   });
 });

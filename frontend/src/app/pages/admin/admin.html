@@ -28,6 +28,7 @@
       <button type="button" [class.activo]="tab() === 'resumen'" (click)="cambiarTab('resumen')">Resumen</button>
       <button type="button" [class.activo]="tab() === 'productos'" (click)="cambiarTab('productos')">Productos</button>
       <button type="button" [class.activo]="tab() === 'pedidos'" (click)="cambiarTab('pedidos')">Pedidos</button>
+      <button type="button" [class.activo]="tab() === 'usuarios'" (click)="cambiarTab('usuarios')">Usuarios</button>
       <button type="button" [class.activo]="tab() === 'gestion'" (click)="cambiarTab('gestion')">Gestionar catálogo</button>
     </nav>
 
@@ -38,7 +39,8 @@
       <p class="aviso error" role="alert">{{ error() }}</p>
     }
 
-    @if (tab() === 'gestion') { <app-gestion-catalogo (productoCreado)="actualizarCatalogo()" /> }
+    @if (tab() === 'gestion') { <app-gestion-catalogo [productoEdicion]="productoEdicion()" (productoCreado)="actualizarCatalogo()" (cancelarEdicionProducto)="productoEdicion.set(null)" /> }
+    @if (tab() === 'usuarios') { <app-admin-usuarios /> }
 
     @if (tab() === 'resumen') {
       @if (cargando()) {
@@ -192,6 +194,7 @@
                     </label>
                   </td>
                   <td>
+                    <button class="btn chico secundario" type="button" (click)="editarProducto(producto)">Editar ficha</button>
                     <button
                       class="btn chico"
                       type="button"

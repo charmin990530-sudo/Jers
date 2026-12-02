@@ -58,3 +58,23 @@ No se han encontrado secretos nuevos que imprimir ni commitear. La vulnerabilida
 
 - `AUDIT_REPORT.md` previo no debe leerse como estado final; contiene hallazgos pendientes y cifras antiguas. Debe actualizarse tras verificación. Este `AUDIT_LOG.md` es el registro reproducible de la reanudación.
 - Criterio de terminado **no cumplido todavía**: `AUDIT-NPM-01` corregido, deploy `READY` y smoke básico OK; restan verificaciones bloqueadas (`Firebase`, SMS real, correo real, admin E2E, pago sandbox, `origin/master`, scan gitleaks) y auditoría final.
+
+## Reanudación 2026-12-02 — cierre funcional
+
+- Punto de partida verificado: `877ce1a`, trabajo limpio, rama nueva `audit/completion-2026-12-02`; `origin/master` conserva una estructura antigua, divergente. No se fuerza ni se elimina historia.
+- Producción confirmada por API Vercel: frontend y backend READY; `/api/health` responde JSON 200 a través de la web y directamente. Dependencias: npm audit frontend/backend 0. Lint y tipos pasan; suite completa verificada.
+- Correo: Gmail abierto contiene un mensaje real «Confirma tu correo en By Jers» de esta madrugada. Esto confirma la recepción anterior, no una nueva prueba ni la llegada a terceros. Conector Gmail y contraseña de aplicación guardada no autentican; se conserva la sesión del navegador.
+- FIREBASE-PROD-01: bloqueo confirmado en Firebase Console: la cuenta necesita activar verificación en dos pasos antes de entrar. No se intenta eludir ese requisito; configuración y prueba Google quedan pendientes de ese paso del titular.
+- ADMIN-UI-02 (medio): el backend permite listar usuarios, pero el panel no ofrece esa vista. Se completará la consulta con búsqueda y paginación.
+- ADMIN-UI-03 (medio): solo se pueden editar precio, stock y visibilidad; faltan nombre, descripción, categoría, marca e imagen en el editor existente.
+- DASHBOARD-02 (medio): caché local de 45 s no observa altas de usuarios/productos ni mutaciones en otra instancia Vercel. Se reproduce con una prueba sobre MongoDB temporal antes del arreglo.
+- Las pruebas funcionales usarán MongoDB desechable con correo desactivado. No se modifica inventario ni cuentas reales.
+
+### Cierre funcional verificado antes de publicar
+
+- Registro/verificación: backend `verification-email.test.js` y `auth.test.js` pasan; en la suite total no se envía correo real. La verificación genera token firmado de 24 h a la dirección registrada, botón `Confirmar mi correo`, reenvío seguro con límite de un minuto, confirmación idempotente y correo de bienvenida best-effort. SMTP real en producción sigue sin una nueva prueba de bandeja en esta sesión.
+- Admin: vista **Usuarios** añadida con búsqueda nombre/correo, estado, correo confirmado, celular, perfil y paginación; backend ya devolvía lista paginada y ahora expone `telefono`/`emailVerificado`. Ficha completa editable: nombre, descripción, descripción corta, categoría, marca, precio, precio anterior, stock, imagen principal conservando secundarias/posición, destacado, promoción y visibilidad; no convierte vacíos en 0. Cancelación de edición permite reabrir la misma ficha.
+- Dashboard: eliminada caché por proceso de 45 s y sus invalidaciones; cada lectura consulta MongoDB, apto para varias instancias. `DASHBOARD-02` corregido con prueba `dashboard-freshness.test.js`.
+- Auditoría funcional contra app construida + MongoDB temporal + correo desactivado: **122/122** comprobaciones, **0 excepciones JavaScript**, incluyendo registro, login, admin, usuarios, alta/edición/ocultación, carrito, checkout manual, pedidos y dashboard.
+- Backend: lint OK, **32/32 suites**, **398/398 tests**, `npm audit` **0**. Frontend: lint OK, typecheck OK, **107/107**, build OK, `npm audit` **0**. `git diff --check` OK. `gitleaks` no está instalado; no se afirma scan con esa herramienta.
+- No verificado en esta sesión: correo real a bandeja externa, SMS real, login Google/Firebase real, producción MongoDB externa, pago sandbox, `origin/master`. Firebase sigue bloqueado por activación de verificación en dos pasos en la cuenta del titular.

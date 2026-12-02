@@ -38,7 +38,6 @@ import GameReward from '../models/GameReward.js';
 import { quoteReward } from '../services/gameRewards.js';
 import { restoreOrderStock, undoRestoredStock } from '../services/inventory.js';
 import { withTransaction, detectTransactionSupport } from '../services/transaction.js';
-import { invalidarCacheDashboard } from '../services/dashboardCache.js';
 import {
   sendOrderConfirmationEmail,
   sendNewOrderNotificationEmail,
@@ -449,9 +448,7 @@ export const createOrder = asyncHandler(async (req, res, next) => {
     }
   });
 
-  // Un pedido nuevo cambia totalOrders/totalRevenue: invalidar la caché del
-  // dashboard para que el panel admin lo refleje en la siguiente lectura.
-  invalidarCacheDashboard();
+  // El panel admin consulta totalOrders/totalRevenue frescos en la siguiente lectura.
 
   res.status(201).json({
     success: true,
@@ -600,9 +597,7 @@ export const cancelOrder = asyncHandler(async (req, res, next) => {
     return next(new AppError('Este pedido no se puede cancelar en su estado actual', 400, ErrorCodes.CANNOT_CANCEL));
   }
 
-  // Cancelar un pedido cambia totalOrders/estados/revenue: invalidar la caché
-  // del dashboard para que el panel admin lo refleje en la siguiente lectura.
-  invalidarCacheDashboard();
+  // El panel admin consulta estados/revenue frescos en la siguiente lectura.
 
   res.status(200).json({
     success: true,
