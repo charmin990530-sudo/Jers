@@ -39,3 +39,18 @@ Fecha: 2026-11-30
 ## Notas
 - Estado backend en background: OK.
 - No se han commiteado los cambios de esta sesión (commit `48b4232` ya incluye cambios previos; PROGRESO.md queda sin commitear).
+
+---
+
+## Sesión 2026-12-02: correo real con Brevo y CI
+
+- Resend rechazó el subdominio gratuito de ClouDNS por ser dominio público; se descartó.
+- Se creó una cuenta gratuita en Brevo con `charmin990530@gmail.com` y se verificó el remitente.
+- Backend configurado en producción con SMTP de Brevo:
+  - `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`
+  - `SMTP_USER=c64f72001@smtp-brevo.com`
+  - `EMAIL_FROM=By Jers <charmin990530@gmail.com>`
+- Registro real probado: el correo "Confirma tu correo en By Jers" llegó a Gmail y el enlace mostró "¡Correo verificado!".
+- Se eliminaron los proyectos duplicados de Vercel `frontend` y `backend` que generaban correos de despliegues fallidos.
+- CI: se actualizaron overrides de `glob` a 14.0.7 y `@grpc/grpc-js` a 1.14.7; `npm audit --omit=dev` queda en 0 vulnerabilidades.
+- Pruebas locales: backend 31 suites / 397 tests; frontend typecheck, lint y build correctos.
