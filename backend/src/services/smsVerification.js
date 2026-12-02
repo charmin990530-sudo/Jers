@@ -36,7 +36,7 @@ export const solicitarSms = async telefono => {
       body: JSON.stringify({
         to: telefono,
         message: `By Jers: tu código es ${codigo}. Vence en 5 minutos. No lo compartas.`,
-        sender_id: 'By Jers',
+        sender_id: telefono,
       }),
     });
     if (!envio.ok) throw smsNoDisponible();
