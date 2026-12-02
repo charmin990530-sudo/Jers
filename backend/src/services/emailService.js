@@ -85,9 +85,11 @@ export const sendEmail = async ({ to, subject, text, html }) => {
       body: JSON.stringify(message),
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok || !(await response.json()).id) {
-      const error = new Error('Resend no aceptó el correo');
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.id) {
+      const error = new Error(data.message || 'Resend no aceptó el correo');
       error.code = `RESEND_HTTP_${response.status}`;
+      error.statusCode = response.status;
       throw error;
     }
   } else {

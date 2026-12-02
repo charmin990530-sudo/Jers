@@ -67,7 +67,11 @@ const enviarVerificacion = async user => {
     const resultado = await sendVerificationEmail({ to: user.email, nombre: user.nombre, verifyUrl: verifyUrl.href });
     if (!resultado.sent) return false;
   } catch (error) {
-    console.error('No se pudo enviar el correo de verificación', { code: error.code || error.name });
+    console.error('No se pudo enviar el correo de verificación', {
+      code: error.code || error.name,
+      status: error.statusCode,
+      message: String(error.message || '').slice(0, 180),
+    });
     return false;
   }
   const ahora = new Date();
