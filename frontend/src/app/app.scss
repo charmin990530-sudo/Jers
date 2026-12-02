@@ -7,6 +7,14 @@
   min-width: 0;
 }
 
+/* Evita franjas blancas a la derecha en tablet horizontal (iPad) y todos los tamaños */
+.app-shell router-outlet + *,
+.app-shell > * {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
 .cookie-notice {
   position: fixed;
   left: 16px;
@@ -29,14 +37,6 @@
 .app-shell {
   flex: 1;
   min-height: 60vh;
-  width: 100%;
-  min-width: 0;
-}
-
-/* Los componentes de Angular se insertan como elementos custom;
-   forzar bloque + ancho completo evita franjas vacías a la derecha. */
-.app-shell router-outlet + * {
-  display: block;
   width: 100%;
   min-width: 0;
 }

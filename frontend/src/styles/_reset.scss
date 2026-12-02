@@ -13,11 +13,13 @@ html {
   scroll-padding-top: 90px;
   width: 100%;
   max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
@@ -26,6 +28,15 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Las rutas insertadas por Angular no heredan los atributos de encapsulación
+   de App. Esta regla debe ser global para cubrir todas las vistas. */
+app-root .app-shell > router-outlet + * {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 img,
