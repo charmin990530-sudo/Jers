@@ -144,7 +144,6 @@
               </label>
               <button type="button" class="cardbtn secondary" (click)="confirmarCodigoSms()" [disabled]="cargando()">Verificar código</button>
             } @else {
-              <small>La tienda de prueba puede enviar un SMS al día. Al solicitarlo, aceptas recibir el código en este celular.</small>
               <button type="button" class="cardbtn secondary" (click)="enviarCodigoSms()" [disabled]="cargando()">Enviar código por SMS</button>
             }
           </div>
