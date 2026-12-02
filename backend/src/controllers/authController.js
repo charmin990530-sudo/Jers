@@ -304,7 +304,9 @@ export const firebaseLogin = asyncHandler(async (req, res) => {
   const telefono = provider === 'phone' && typeof decoded.phone_number === 'string' ? decoded.phone_number.trim() : undefined;
   if (!email && !telefono) throw new AppError('El proveedor debe confirmar tu correo o celular.', 403, ErrorCodes.FIREBASE_TOKEN_INVALID);
 
-  const identidad = email ? { email, emailVerificado: true } : { telefonoAcceso: telefono };
+  // Google ya confirmó el correo: se puede vincular a una cuenta local del
+  // mismo email aunque esa cuenta aún no hubiera verificado su dirección.
+  const identidad = email ? { email } : { telefonoAcceso: telefono };
   const cuentaVinculable = { ...identidad, firebaseUid: null, role: 'user', activo: true };
   let user = await User.findOne({ firebaseUid: decoded.uid }) || await User.findOne(cuentaVinculable);
 

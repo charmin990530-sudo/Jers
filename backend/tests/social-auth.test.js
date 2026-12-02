@@ -71,3 +71,19 @@ it('crea una cuenta Google de un solo nombre con la identidad confirmada por Fir
   expect(ingreso.body.user.id).toBe(alta.body.user.id);
   await agente.get('/api/auth/me').expect(200);
 });
+
+it('vincula una cuenta local existente cuando Google confirma el mismo correo', async () => {
+  const local = await User.create({
+    nombre: 'Cuenta', apellido: 'Local', email: 'google-vinculo@example.test',
+    emailVerificado: false, ...consentimiento,
+  });
+  verificarFirebase.mockResolvedValue({
+    uid: 'google-vinculo', name: 'Cuenta Local', email: 'google-vinculo@example.test',
+    email_verified: true, firebase: { sign_in_provider: 'google.com' },
+  });
+  const acceso = await request(app).post('/api/auth/firebase')
+    .send({ idToken: 'fixture-de-prueba-de-google', ...consentimiento }).expect(200);
+  expect(acceso.body.user.id).toBe(local.id);
+  expect(acceso.body.user.emailVerificado).toBe(true);
+  expect((await User.findById(local.id)).firebaseUid).toBe('google-vinculo');
+});
