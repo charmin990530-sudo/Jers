@@ -51,6 +51,7 @@ export class Auth {
 
     ngOnInit(): void {
         this.aplicarModo();
+        void this.procesarGoogle();
     }
 
     /** El modo sale de la ruta, asi que la misma pantalla sirve para las cuatro. */
@@ -240,12 +241,39 @@ export class Auth {
     async iniciarConGoogle(): Promise<void> {
         if (this.cargando()) return;
         this.error.set(null);
+        if (!this.aceptaAcceso) {
+            this.error.set('Acepta los términos y la privacidad para continuar con Google.');
+            return;
+        }
+        sessionStorage.setItem('byjers-google-pendiente', '1');
+        sessionStorage.setItem('byjers-google-consentimiento', this.aceptaAcceso ? '1' : '0');
         this.cargando.set(true);
         try {
-            const idToken = await this.firebase.iniciarConGoogle();
-            await this.completarFirebase(idToken);
+            await this.firebase.iniciarConGoogle();
         } catch (error) {
+            sessionStorage.removeItem('byjers-google-pendiente');
+            sessionStorage.removeItem('byjers-google-consentimiento');
             this.error.set((error as Error)?.message || 'No se pudo iniciar sesión con Google.');
+            this.cargando.set(false);
+        }
+    }
+
+    /** Al volver de Google, completa la sesión con el consentimiento que ya aceptó. */
+    private async procesarGoogle(): Promise<void> {
+        if (!this.firebase.firebaseConfigured) return;
+        if (sessionStorage.getItem('byjers-google-pendiente') !== '1') return;
+        this.cargando.set(true);
+        try {
+            const idToken = await this.firebase.resultadoGoogle();
+            if (idToken) {
+                const consentimiento = sessionStorage.getItem('byjers-google-consentimiento') === '1';
+                await this.completarFirebase(idToken, consentimiento);
+            }
+        } catch (error) {
+            this.error.set((error as Error)?.message || 'No se pudo completar el acceso con Google.');
+        } finally {
+            sessionStorage.removeItem('byjers-google-pendiente');
+            sessionStorage.removeItem('byjers-google-consentimiento');
             this.cargando.set(false);
         }
     }
@@ -301,11 +329,11 @@ export class Auth {
         }
     }
 
-    private async completarFirebase(idToken: string): Promise<void> {
+    private async completarFirebase(idToken: string, consentimiento = this.aceptaAcceso): Promise<void> {
         const respuesta = await this.api.firebaseLogin(
             idToken,
-            this.aceptaAcceso,
-            this.aceptaAcceso,
+            consentimiento,
+            consentimiento,
         );
         this.cargando.set(false);
         if (!respuesta.ok) {

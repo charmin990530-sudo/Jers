@@ -42,13 +42,20 @@ export class FirebaseAuthService {
         return this.authPromise;
     }
 
-    async iniciarConGoogle(): Promise<string> {
+    async iniciarConGoogle(): Promise<void> {
         const auth = await this.auth();
-        const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
+        const { GoogleAuthProvider, signInWithRedirect } = await import('firebase/auth');
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
-        const result = await signInWithPopup(auth, provider);
-        return result.user.getIdToken();
+        await signInWithRedirect(auth, provider);
+    }
+
+    async resultadoGoogle(): Promise<string | null> {
+        if (!this.firebaseConfigured) return null;
+        const auth = await this.auth();
+        const { getRedirectResult } = await import('firebase/auth');
+        const result = await getRedirectResult(auth);
+        return result ? result.user.getIdToken() : null;
     }
 
     async salirFirebase(): Promise<void> {
