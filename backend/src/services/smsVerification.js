@@ -24,23 +24,24 @@ export const solicitarSms = async telefono => {
     throw new AppError('El SMS gratuito de hoy ya se solicitó. Puedes acceder con correo o volver mañana.', 429, ErrorCodes.SMS_DAILY_LIMIT);
   }
 
+  const limpiarReto = () => SmsChallenge.deleteOne({ _id: dia, reto, estado: 'reservado' });
   let respuesta;
   try {
     const envio = await fetch('https://textbelt.com/text', {
       method: 'POST', signal: AbortSignal.timeout(8000),
-      body: new URLSearchParams({ key: 'textbelt', sender: 'By Jers', phone: telefono, message: `By Jers: tu codigo es ${codigo}. Vence en 5 minutos. No lo compartas.` }),
+      body: new URLSearchParams({ key: process.env.TEXTBELT_KEY || 'textbelt', sender: 'By Jers', phone: telefono, message: `By Jers: tu codigo es ${codigo}. Vence en 5 minutos. No lo compartas.` }),
     });
     if (!envio.ok) throw smsNoDisponible();
     respuesta = await envio.json();
   } catch {
     // Un corte después del envío no permite asegurar que quede cuota.
+    await limpiarReto();
     throw smsNoDisponible();
   }
-  if (respuesta?.success === false) {
-    await SmsChallenge.deleteOne({ _id: dia, reto, estado: 'reservado' });
+  if (respuesta?.success !== true || !respuesta.textId) {
+    await limpiarReto();
     throw smsNoDisponible();
   }
-  if (respuesta?.success !== true || !respuesta.textId) throw smsNoDisponible();
   await SmsChallenge.updateOne({ _id: dia, reto }, { $set: { estado: 'enviado' } });
   return reto;
 };
