@@ -5,7 +5,7 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 7px; }
 .story-scroll { height: 440svh; position: relative; }
-.story-stage { position: sticky; top: 0; height: 100svh; height: 100dvh; overflow: hidden; isolation: isolate; background: #082e24; }
+.story-stage { position: sticky; top: 0; height: 100svh; height: var(--viewport-height, 100dvh); overflow: hidden; isolation: isolate; background: #082e24; }
 
 /* Travelling a pantalla completa; el scroll decide el tiempo del video pausado. */
 .film-world, .film-window, .film-poster, .film-poster img, .film-video { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -108,7 +108,7 @@ h1 em, h2 em { color: var(--gold); font-weight: 350; }
   .story-footer { bottom: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .story-scroll { height: 100svh; height: 100dvh; }.chapter-copy { transition: none; }
+  .story-scroll { height: 100svh; height: var(--viewport-height, 100dvh); }.chapter-copy { transition: none; }
   .loader-logo, .loader-word span, .loader-orbit, .scroll-line::after { animation: none; }
   .enter-store, .film-video { transition: none; }
 }

@@ -1,7 +1,8 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, inject, NgZone, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ApiService } from './core/services/api.service';
+import { syncViewportSize } from './shared/utils/viewport-size';
 
 @Component({
   selector: 'app-root',
@@ -14,6 +15,7 @@ export class App {
   readonly api = inject(ApiService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private zone = inject(NgZone);
   private sessionRequested = false;
 
   readonly menuAbierto = signal(false);
@@ -28,6 +30,10 @@ export class App {
   readonly correoUrl = 'mailto:charmin990530@gmail.com';
 
   constructor() {
+    afterNextRender(() => this.zone.runOutsideAngular(() => {
+      const stop = syncViewportSize(document.documentElement, window);
+      this.destroyRef.onDestroy(stop);
+    }));
     this.requestSession();
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((evento) => {
       if (evento instanceof NavigationEnd) {

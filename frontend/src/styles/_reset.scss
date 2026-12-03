@@ -11,8 +11,8 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 90px;
-  width: 100%;
-  max-width: 100%;
+  width: var(--viewport-width, 100%);
+  max-width: none;
   overflow-x: clip;
 }
 
