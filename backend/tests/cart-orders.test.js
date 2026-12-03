@@ -45,7 +45,7 @@ describe('Cart & Orders API', () => {
     });
 
     const hashedPassword = await bcrypt.hash('password123', 12);
-    testUser = await User.create({
+    testUser = await User.create({ emailVerificado: true,
       nombre: 'Test',
       apellido: 'User',
       email: 'test@example.com',

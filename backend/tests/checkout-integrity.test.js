@@ -16,7 +16,7 @@ const direccionEnvio = { alias: 'Casa', nombreCompleto: 'Persona Ficticia', tele
 const newProduct = (extra = {}) => Product.create({ nombre: 'Producto ficticio ' + Math.random(), descripcion: 'Producto de prueba', precio: 50000, stock: 10, categoria: '507f1f77bcf86cd799439011', marca: '507f1f77bcf86cd799439012', imagenes: [{ url: '/img/placeholder.svg' }], ...extra });
 let user, product, cookie;
 beforeEach(async () => {
-  user = await User.create({ nombre: 'Persona', apellido: 'Ficticia', email: 'comprador@example.com', password: 'ClaveFicticia2026!', aceptoTerminos: true, aceptoPrivacidad: true });
+  user = await User.create({ emailVerificado: true, nombre: 'Persona', apellido: 'Ficticia', email: 'comprador@example.com', password: 'ClaveFicticia2026!', aceptoTerminos: true, aceptoPrivacidad: true });
   product = await newProduct();
   cookie = `${JWT_COOKIE_NAME}=${jwt.sign({ id: user._id, ver: user.tokenVersion }, JWT_SECRET)}`;
   await request(app).post('/api/cart').set('Cookie', cookie).send({ productoId: String(product._id), cantidad: 1 }).expect(200);
@@ -129,4 +129,19 @@ describe('Importes y concurrencia del checkout', () => {
     const response = await request(app).get('/api/orders').set('Cookie', cookie).expect(200);
     expect(response.body.orders[0].puedeCancelar).toBe(false);
   });
+});
+
+it('impide comprar sin correo verificado y conserva carrito, stock y pedidos', async () => {
+  await User.updateOne({ _id: user._id }, { $set: { emailVerificado: false } });
+  const response = await request(app).post('/api/orders').set('Cookie', cookie).send({ direccionEnvio }).expect(403);
+  expect(response.body.error.code).toBe('EMAIL_NOT_VERIFIED');
+  expect(await Order.countDocuments()).toBe(0);
+  expect((await Product.findById(product._id)).stock).toBe(10);
+  expect((await Cart.findOne({ usuario: user._id })).items).toHaveLength(1);
+  await request(app).get('/api/cart').set('Cookie', cookie).query({ rewardId: { $ne: null } }).expect(400);
+});
+
+it('rechaza filtros booleanos malformados y slugs fuera del formato admitido', async () => {
+  await request(app).get('/api/products').query({ destacado: 'arbitrario' }).expect(400);
+  await request(app).get('/api/products/categoria/' + 'a'.repeat(121)).expect(400);
 });

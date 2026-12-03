@@ -2,6 +2,8 @@ import { beforeEach, afterEach, expect, it, jest } from '@jest/globals';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import request from 'supertest';
+import crypto from 'node:crypto';
+import { User } from '../src/models/index.js';
 
 const config = await import('../src/config/env.js');
 jest.unstable_mockModule('../src/config/env.js', () => ({
@@ -39,8 +41,9 @@ it('envía el botón a la dirección registrada y confirma la cuenta una sola ve
   const sesion = await iniciarSesion(agente);
   expect(sesion.body.user).toMatchObject({ emailVerificado: false, enlaceVerificacionEnviado: true });
 
-  const confirmar = () => request(app).get('/api/auth/verify-email').query({ token: enlace.searchParams.get('token') }).expect(200);
-  await Promise.all([confirmar(), confirmar()]);
+  const confirmar = () => request(app).get('/api/auth/verify-email').query({ token: enlace.searchParams.get('token') });
+  const responses = await Promise.all([confirmar(), confirmar()]);
+  expect(responses.map(r => r.status).sort()).toEqual([200, 400]);
   expect(proveedor).toHaveBeenCalledTimes(2);
   expect(JSON.parse(proveedor.mock.calls[1][1].body).subject).toContain('Bienvenido');
   const perfil = await agente.get('/api/auth/me').expect(200);
@@ -72,4 +75,33 @@ it('explica el fallo de reenvío al titular y da una salida si el enlace es inv�
   expect(reenvio.body.error.code).toBe('EMAIL_UNAVAILABLE');
   const enlace = await agente.get('/api/auth/verify-email').expect(400);
   expect(enlace.body.error.message).toContain('Mi perfil');
+});
+
+it('guarda solo el hash del enlace, rechaza el vencido y no revela el hash en el perfil', async () => {
+  await crearCuenta();
+  const correo = JSON.parse(proveedor.mock.calls[0][1].body);
+  const enlace = new URL(correo.html.match(/href="([^"]+)"[^>]*>Confirmar mi correo</)[1]);
+  const token = enlace.searchParams.get('token');
+  const user = await User.findOne({ email: cliente.email }).select('+emailVerificationToken');
+  expect(token).toMatch(/^[a-f0-9]{64}$/);
+  expect(user.emailVerificationToken).toBe(crypto.createHash('sha256').update(token).digest('hex'));
+  const agente = request.agent(app);
+  await iniciarSesion(agente);
+  expect((await agente.get('/api/auth/me')).body.user.emailVerificationToken).toBeUndefined();
+  await User.updateOne({ _id: user._id }, { $set: { emailVerificationExpires: new Date(0) } });
+  await request(app).get('/api/auth/verify-email').query({ token }).expect(400);
+  expect((await User.findById(user._id)).emailVerificado).toBe(false);
+});
+
+it('un reenvío invalida el enlace anterior y rechaza tokens con forma de objeto', async () => {
+  await crearCuenta();
+  const tokenDe = i => new URL(JSON.parse(proveedor.mock.calls[i][1].body).html.match(/href="([^"]+)"[^>]*>Confirmar mi correo</)[1]).searchParams.get('token');
+  const viejo = tokenDe(0);
+  await User.updateOne({ email: cliente.email }, { $set: { verificacionSolicitadaEn: new Date(0) } });
+  const agente = request.agent(app);
+  await iniciarSesion(agente);
+  await agente.post('/api/auth/resend-verification').expect(200);
+  await request(app).get('/api/auth/verify-email').query({ token: viejo }).expect(400);
+  await request(app).get('/api/auth/verify-email?token[$ne]=x').expect(400);
+  await request(app).get('/api/auth/verify-email').query({ token: tokenDe(1) }).expect(200);
 });

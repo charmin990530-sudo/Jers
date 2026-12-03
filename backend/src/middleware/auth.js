@@ -11,7 +11,7 @@
  * - HttpOnly: true (no accesible desde JS, previene XSS)
  * - Secure: true solo en producción (HTTPS)
  * - SameSite: 'lax' (balance seguridad/UX)
- * - MaxAge: 7 días
+ * - MaxAge: una hora
  */
 
 import jwt from 'jsonwebtoken';
@@ -21,6 +21,7 @@ import { ErrorCodes, sendError } from './apiError.js';
 
 const JWT_VERIFY_OPTIONS = {
   algorithms: [JWT_ALGORITHM],
+  maxAge: '1h',
   ...(NODE_ENV === 'production' ? { issuer: JWT_ISSUER, audience: JWT_AUDIENCE } : {}),
 };
 

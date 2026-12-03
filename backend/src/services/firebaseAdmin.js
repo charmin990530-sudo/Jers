@@ -1,7 +1,7 @@
 /**
  * firebaseAdmin.js - Verificación de tokens Firebase Authentication.
  *
- * Firebase verifica Google/teléfono y envía el OTP por SMS; nuestra API verifica
+ * Firebase verifica Google; nuestra API verifica
  * luego el ID token con firebase-admin y emite la sesión propia de By Jers.
  * El service account NUNCA se lee en frontend ni se incluye en respuestas.
  */
@@ -9,7 +9,7 @@ import { AppError } from '../middleware/errorHandler.js';
 import { ErrorCodes } from '../middleware/apiError.js';
 
 const APP_NAME = 'by-jers-firebase';
-const FIREBASE_PROVIDERS = new Set(['google.com', 'phone']);
+const FIREBASE_PROVIDERS = new Set(['google.com']);
 
 const parseServiceAccount = () => {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;

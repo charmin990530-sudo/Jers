@@ -45,7 +45,7 @@ const minorAmount = (label) =>
 // la regla existe para avisar de caracteres invisibles escritos por error, y aqui
 // son justo lo que se busca rechazar, para que una URL no pueda smugglear
 // caracteres de control en cabeceras o rutas.
-const assetUrl = z.string().trim().min(1).refine(value => {
+const assetUrl = z.string().trim().min(1).max(2048).refine(value => {
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\\]/.test(value)) return false;
   if (value.startsWith('/')) return !value.startsWith('//') && !value.includes('..');
@@ -75,7 +75,7 @@ const categoryName = z.string()
   );
 
 const optionalBooleanQuery = z.preprocess(
-  value => value === undefined ? undefined : value === 'true' || value === true,
+  value => value === 'true' ? true : value === 'false' ? false : value,
   z.boolean().optional()
 );
 
@@ -118,7 +118,7 @@ export const schemas = {
   register: z.object({
     nombre: z.string().min(2, 'El nombre debe tener al menos 2 caracteres').max(50),
     apellido: z.string().min(2, 'El apellido debe tener al menos 2 caracteres').max(50),
-    email: z.string().email('Email inválido').toLowerCase(),  // Normaliza
+    email: z.string().max(254).email('Email inválido').toLowerCase(),  // Normaliza
     password: newPassword,
     telefono: z.string().regex(/^[\d\s\-+()]{7,20}$/, 'Teléfono inválido').optional(),
     // z.literal(true) = DEBE ser exactamente true (no "true", no 1)
@@ -128,20 +128,12 @@ export const schemas = {
 
   // POST /api/auth/login
   login: z.object({
-    email: z.string().email('Email inválido').toLowerCase(),
+    email: z.string().max(254).email('Email inválido').toLowerCase(),
     password: passwordInput,
     rememberMe: z.boolean().optional().default(false),
   }),
 
   // POST /api/auth/firebase
-  solicitarSms: z.object({
-    telefono: z.string().regex(/^\+[1-9]\d{6,14}$/, 'Usa el número con su indicativo de país.'),
-    aceptoTerminos: z.literal(true), aceptoPrivacidad: z.literal(true),
-  }).strict(),
-  confirmarSms: z.object({
-    telefono: z.string().regex(/^\+[1-9]\d{6,14}$/), reto: z.uuid(), codigo: z.string().regex(/^\d{6}$/),
-    aceptoTerminos: z.literal(true), aceptoPrivacidad: z.literal(true),
-  }).strict(),
   firebaseLogin: z.object({
     idToken: z.string().min(20).max(5000),
     aceptoTerminos: z.boolean().optional().default(false),
@@ -279,7 +271,7 @@ export const schemas = {
   contact: z.object({
     consentimiento: z.literal(true, { error: 'Debes autorizar el uso de tus datos para responder a la consulta' }),
     nombre: z.string().trim().min(2).max(100),
-    email: z.string().trim().email('Email inválido').toLowerCase(),
+    email: z.string().trim().max(254).email('Email inválido').toLowerCase(),
     telefono: z.string().trim().regex(/^[\d\s\-+()]{7,20}$/).optional().or(z.literal('')),
     mensaje: z.string().trim().min(10).max(2000),
     website: z.string().max(200).optional(),
@@ -326,15 +318,15 @@ export const schemas = {
     marca: z.string().regex(/^[0-9a-fA-F]{24}$/),
     imagenes: z.array(z.object({
       url: assetUrl,              // Debe ser URL válida
-      alt: z.string().optional(),
+      alt: z.string().max(200).optional(),
       posicion: imagePosition,
       esPrincipal: z.boolean().default(false),
-    })).min(1, 'Al menos una imagen es requerida'),
+    })).min(1, 'Al menos una imagen es requerida').max(20),
     ingredientes: z.array(z.object({
-      nombre: z.string(),
-      descripcion: z.string().optional(),
-    })).optional(),
-    uso: z.string().optional(),
+      nombre: z.string().min(1).max(100),
+      descripcion: z.string().max(1000).optional(),
+    })).max(100).optional(),
+    uso: z.string().max(2000).optional(),
     destacado: z.boolean().default(false),
     enPromocion: z.boolean().default(false),
     activo: z.boolean().default(true),
@@ -353,15 +345,15 @@ export const schemas = {
     marca: z.string().regex(/^[0-9a-fA-F]{24}$/).optional(),
     imagenes: z.array(z.object({
       url: assetUrl,
-      alt: z.string().optional(),
+      alt: z.string().max(200).optional(),
       posicion: imagePosition,
       esPrincipal: z.boolean().default(false),
-    })).optional(),
+    })).max(20).optional(),
     ingredientes: z.array(z.object({
-      nombre: z.string(),
-      descripcion: z.string().optional(),
-    })).optional(),
-    uso: z.string().nullable().optional(),
+      nombre: z.string().min(1).max(100),
+      descripcion: z.string().max(1000).optional(),
+    })).max(100).optional(),
+    uso: z.string().max(2000).nullable().optional(),
     destacado: z.boolean().optional(),
     enPromocion: z.boolean().optional(),
     activo: z.boolean().optional(),
@@ -369,7 +361,7 @@ export const schemas = {
 
   // POST /api/auth/forgot-password
   forgotPassword: z.object({
-    email: z.string().email('Email inválido').toLowerCase(),
+    email: z.string().max(254).email('Email inválido').toLowerCase(),
   }),
 
   // POST /api/auth/reset-password

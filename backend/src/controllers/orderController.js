@@ -175,6 +175,9 @@ const reservarStock = async (items, session) => {
  * Devuelve whatsappUrl para abrir en nueva pestaña
  */
 export const createOrder = asyncHandler(async (req, res, next) => {
+  if (req.user.emailVerificado !== true) {
+    return next(new AppError('Confirma tu correo desde Mi perfil antes de comprar.', 403, ErrorCodes.EMAIL_NOT_VERIFIED));
+  }
   const { direccionEnvio, notas } = req.body;
   const idempotencyKey = req.get('Idempotency-Key')?.trim();
   if (idempotencyKey && !/^[A-Za-z0-9._:-]{8,100}$/.test(idempotencyKey)) {

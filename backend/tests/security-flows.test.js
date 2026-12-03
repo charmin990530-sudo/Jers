@@ -52,7 +52,7 @@ describe('Security and commerce flows', () => {
     await request(app).post('/api/auth/register').send(payload).expect(201);
     const login = await request(app).post('/api/auth/login').send({ ...payload, rememberMe: true }).expect(200);
     const cookie = login.headers['set-cookie'][0].split(';')[0];
-    expect(login.headers['set-cookie'][0]).toMatch(/Max-Age=2592000/);
+    expect(login.headers['set-cookie'][0]).toMatch(/Max-Age=3600/);
     await request(app).get('/api/auth/me').set('Cookie', cookie).expect(200);
     await request(app).post('/api/auth/logout').set('Cookie', cookie).expect(200);
     const revoked = await request(app).get('/api/auth/me').set('Cookie', cookie).expect(401);
@@ -88,7 +88,7 @@ describe('Security and commerce flows', () => {
     const product = await Product.create({ nombre: 'Stock limitado', descripcion: 'Producto de stock limitado', precio: 1000, stock: 1, categoria: '507f1f77bcf86cd799439011', marca: '507f1f77bcf86cd799439012', imagenes: [{ url: '/img/placeholder.svg' }] });
     const cookies = [];
     for (let index = 0; index < 2; index += 1) {
-      const user = await User.create(userPayload(`concurrent-${index}@example.com`));
+      const user = await User.create({ ...userPayload(`concurrent-${index}@example.com`), emailVerificado: true });
       const token = jwt.sign({ id: user._id, ver: user.tokenVersion }, JWT_SECRET, { expiresIn: '1d' });
       cookies.push(`${JWT_COOKIE_NAME}=${token}`);
       await Cart.create({ usuario: user._id, items: [{ producto: product._id, cantidad: 1, precioUnitario: 1000, nombreSnapshot: product.nombre }] });

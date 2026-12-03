@@ -22,7 +22,7 @@ let user, cookie, lipstick, other;
 const makeProduct = extra => Product.create({ nombre: 'Labial de prueba', descripcion: 'Producto ficticio del entorno temporal', precio: 50000, stock: 20, categoria: '507f1f77bcf86cd799439011', marca: '507f1f77bcf86cd799439012', imagenes: [{ url: '/img/placeholder.svg' }], ...extra });
 beforeEach(async () => {
   await GameReward.init(); await GameAttempt.init();
-  user = await User.create({ nombre: 'Persona', apellido: 'Ficticia', email: 'studio@example.com', password: 'FicticiaStudio2026!' });
+  user = await User.create({ emailVerificado: true, nombre: 'Persona', apellido: 'Ficticia', email: 'studio@example.com', password: 'FicticiaStudio2026!' });
   cookie = `${JWT_COOKIE_NAME}=${jwt.sign({ id: user.id, ver: 0 }, JWT_SECRET)}`;
   lipstick = await makeProduct(); other = await makeProduct({ nombre: 'Shampoo ficticio', precio: 100000 });
 });
@@ -97,7 +97,7 @@ describe('Juego, premios y compras reales en MongoDB temporal', () => {
   });
   it('una cuenta no puede consultar ni completar la sesión de otra', async () => {
     const attempt = await start();
-    const otherUser = await User.create({ nombre: 'Otra', apellido: 'Persona', email: 'other-studio@example.com', password: 'FicticiaStudio2026!' });
+    const otherUser = await User.create({ emailVerificado: true, nombre: 'Otra', apellido: 'Persona', email: 'other-studio@example.com', password: 'FicticiaStudio2026!' });
     const otherCookie = `${JWT_COOKIE_NAME}=${jwt.sign({ id: otherUser.id, ver: 0 }, JWT_SECRET)}`;
     await request(app).post(`/api/studio/attempts/${attempt.id}/complete`).set('Cookie', otherCookie).send({}).expect(404);
   });
@@ -122,7 +122,7 @@ describe('Juego, premios y compras reales en MongoDB temporal', () => {
     expect((await GameReward.findById(reward.id)).redeemedAt).toBeNull();
   });
   it('rechaza premios ajenos y parámetros de consulta con operadores', async () => {
-    const otherUser = await User.create({ nombre: 'Otra', apellido: 'Persona', email: 'other-reward@example.com', password: 'FicticiaStudio2026!' });
+    const otherUser = await User.create({ emailVerificado: true, nombre: 'Otra', apellido: 'Persona', email: 'other-reward@example.com', password: 'FicticiaStudio2026!' });
     const reward = await grantReward(otherUser.id, 'play-lips', 'libre');
     await add(lipstick);
     await req('get', `/api/cart?rewardId=${reward.id}`).expect(409);

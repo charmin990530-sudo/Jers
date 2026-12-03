@@ -22,7 +22,7 @@ router.get('/promociones', getPromoProducts);
 router.get('/categorias', getCategories);
 router.get('/marcas', getBrands);
 router.get('/buscar', validateQuery(schemas.productQuery), searchProducts);
-router.get('/categoria/:slug', validateQuery(schemas.categoryQuery), getProductsByCategory);
+router.get('/categoria/:slug', validateParams(z.object({ slug: z.string().min(1).max(120).regex(/^[a-z0-9-]+$/) })), validateQuery(schemas.categoryQuery), getProductsByCategory);
 router.get('/', validateQuery(schemas.productQuery), getProducts);
 // El :id se valida como ObjectId ANTES de llegar al controller. Sin esto, un id
 // malformato producia un CastError de Mongoose (500) en vez de un 400 limpio,

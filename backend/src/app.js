@@ -294,7 +294,7 @@ const limiter = createRateLimiter(
 app.use(limiter);
 
 const normalizedAuthPath = req => `${req.baseUrl || ''}${req.path || ''}`.replace(/\/{2,}/g, '/');
-const isAuthRateLimitedPath = req => /^\/api\/auth\/(?:register|login|firebase|sms|resend-verification|forgot-password|reset-password|password|data-export|data-requests)(?:\/|$)/i.test(normalizedAuthPath(req));
+const isAuthRateLimitedPath = req => /^\/api\/auth\/(?:register|login|firebase|verify-email|resend-verification|forgot-password|reset-password|password|data-export|data-requests)(?:\/|$)/i.test(normalizedAuthPath(req));
 
 const authLimiter = createRateLimiter(
   AUTH_RATE_LIMIT_WINDOW_MS,

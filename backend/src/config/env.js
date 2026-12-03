@@ -64,9 +64,9 @@ export const JWT_SECRET = jwtSecret || ephemeralDevelopmentSecret;
 
 export const JWT_ISSUER = process.env.JWT_ISSUER || 'by-jers-api';
 export const JWT_AUDIENCE = process.env.JWT_AUDIENCE || 'by-jers-store';
-export const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
-export const SESSION_EXPIRES_IN = process.env.SESSION_EXPIRES_IN || '1d';
-export const REMEMBER_ME_EXPIRES_IN = process.env.REMEMBER_ME_EXPIRES_IN || '30d';
+export const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1h';
+export const SESSION_EXPIRES_IN = process.env.SESSION_EXPIRES_IN || '1h';
+export const REMEMBER_ME_EXPIRES_IN = process.env.REMEMBER_ME_EXPIRES_IN || '1h';
 export const ADMIN_SESSION_EXPIRES_IN = process.env.ADMIN_SESSION_EXPIRES_IN || '1h';
 
 const durationToMs = (value) => {

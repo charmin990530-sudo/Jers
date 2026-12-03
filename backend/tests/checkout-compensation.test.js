@@ -75,7 +75,7 @@ const DIR = {
   direccion: 'Calle 1 #2-3', ciudad: 'Bogota', departamento: 'Cundinamarca',
 };
 
-const crearUsuario = () => User.create({
+const crearUsuario = () => User.create({ emailVerificado: true,
   nombre: 'Comprador', apellido: 'Prueba',
   email: `cli${Math.random().toString(36).slice(2, 9)}@example.com`,
   password: bcrypt.hashSync('ClaveSegura123', 12),

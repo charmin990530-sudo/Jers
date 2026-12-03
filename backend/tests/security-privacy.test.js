@@ -154,7 +154,7 @@ describe('Auditoría integral: regresiones de seguridad y privacidad', () => {
   });
 
   it('el enlace de WhatsApp incluye productos, domicilio, notas y total del pedido', async () => {
-    const user=await createUser('pedido-privado@example.com'),p=await product();
+    const user=await createUser('pedido-privado@example.com', { emailVerificado: true }),p=await product();
     await Cart.create({usuario:user._id,items:[{producto:p._id,cantidad:1,precioUnitario:1000,nombreSnapshot:p.nombre}]});
     const r=await request(app).post('/api/orders').set('Cookie',cookie(user)).send({direccionEnvio:address,notas:'Nota personal ficticia'}).expect(201);
     const text=new URL(r.body.order.whatsappUrl).searchParams.get('text');expect(text).toContain(r.body.order.numeroOrden);expect(text).toContain('Total a pagar');

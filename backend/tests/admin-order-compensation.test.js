@@ -73,7 +73,7 @@ const createTestApp = () => {
   return app;
 };
 
-const crearAdmin = () => User.create({
+const crearAdmin = () => User.create({ emailVerificado: true,
   nombre: 'Admin',
   apellido: 'Prueba',
   email: `admin${Math.random().toString(36).slice(2, 9)}@example.com`,
@@ -83,7 +83,7 @@ const crearAdmin = () => User.create({
   role: 'admin',
 });
 
-const crearUsuario = () => User.create({
+const crearUsuario = () => User.create({ emailVerificado: true,
   nombre: 'Comprador',
   apellido: 'Prueba',
   email: `cli${Math.random().toString(36).slice(2, 9)}@example.com`,

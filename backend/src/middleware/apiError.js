@@ -70,9 +70,6 @@ export const ErrorCodes = Object.freeze({
   PASSWORDS_MISMATCH: 'PASSWORDS_MISMATCH',
   INVALID_RESET_TOKEN: 'INVALID_RESET_TOKEN',
   INVALID_VERIFICATION_LINK: 'INVALID_VERIFICATION_LINK',
-  INVALID_SMS_CODE: 'INVALID_SMS_CODE',
-  SMS_DAILY_LIMIT: 'SMS_DAILY_LIMIT',
-  SMS_UNAVAILABLE: 'SMS_UNAVAILABLE',
   // Antes estos códigos se emitían como cadenas literales desde los
   // controladores, sin existir como clave aquí. El archivo declara que el
   // contrato es auditable leyéndolo, y `README.md` publica la tabla: cualquiera
@@ -93,6 +90,7 @@ export const ErrorCodes = Object.freeze({
   FIREBASE_ACCOUNT_REQUIRED: 'FIREBASE_ACCOUNT_REQUIRED',
   USER_NOT_FOUND: 'USER_NOT_FOUND',
   FORBIDDEN: 'FORBIDDEN',
+  EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
   ORIGIN_NOT_ALLOWED: 'ORIGIN_NOT_ALLOWED',
   ORIGIN_REQUIRED: 'ORIGIN_REQUIRED',
   CSRF_TOKEN_INVALID: 'CSRF_TOKEN_INVALID',

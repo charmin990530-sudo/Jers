@@ -17,7 +17,7 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 import { app } from '../src/app.js';
-import { Product, Category, Brand, Order, Cart } from '../src/models/index.js';
+import { Product, Category, Brand, Order, Cart, User } from '../src/models/index.js';
 import { detectTransactionSupport } from '../src/services/transaction.js';
 import { taxFor } from '../src/services/money.js';
 import { generarNumeroOrden } from '../src/models/Order.js';
@@ -56,6 +56,7 @@ const registrar = async email => {
     aceptoTerminos: true, aceptoPrivacidad: true,
   });
   expect(alta.status).toBe(201);
+  await User.updateOne({ email }, { $set: { emailVerificado: true } });
 
   const login = await conCsrf(agent, 'post')('/api/auth/login', {
     email, password: 'ClaveSegura123',

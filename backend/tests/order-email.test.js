@@ -231,7 +231,7 @@ describe('crear un pedido no depende del correo', () => {
     });
 
     const hashedPassword = await bcrypt.hash('password123', 12);
-    testUser = await User.create({
+    testUser = await User.create({ emailVerificado: true,
       nombre: 'Ana',
       apellido: 'Restrepo',
       email: 'ana@example.com',

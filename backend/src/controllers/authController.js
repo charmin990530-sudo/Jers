@@ -20,7 +20,7 @@
  * SEGURIDAD:
  * - Password NUNCA se devuelve en responses (select: false en modelo)
  * - Cookie: HttpOnly + Secure (prod) + SameSite=lax
- * - Token expira en 7d (JWT_EXPIRES_IN)
+ * - Token expira como máximo en una hora, sin refresh token.
  */
 
 import jwt from 'jsonwebtoken';
@@ -30,7 +30,6 @@ import { User } from '../models/index.js';
 import { JWT_SECRET, JWT_ALGORITHM, JWT_ISSUER, JWT_AUDIENCE, JWT_EXPIRES_IN, SESSION_EXPIRES_IN, REMEMBER_ME_EXPIRES_IN, ADMIN_SESSION_EXPIRES_IN, getDurationMs, JWT_COOKIE_NAME, COOKIE_SECURE, COOKIE_SAME_SITE, FRONTEND_URL, EMAIL_ENABLED } from '../config/env.js';
 import { sendPasswordResetEmail, sendDuplicateRegistrationEmail, sendWelcomeEmail, sendVerificationEmail } from '../services/emailService.js';
 import { verifyFirebaseIdToken } from '../services/firebaseAdmin.js';
-import { solicitarSms, validarCodigoSms, consumirCodigoSms } from '../services/smsVerification.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { ErrorCodes } from '../middleware/apiError.js';
 
@@ -48,13 +47,6 @@ const createToken = (userId, tokenVersion = 0, expiresIn = JWT_EXPIRES_IN) => jw
   { expiresIn, algorithm: JWT_ALGORITHM, issuer: JWT_ISSUER, audience: JWT_AUDIENCE },
 );
 
-// Token de verificación de correo: distinto del token de sesión, sin cookie, vida corta.
-const createEmailVerificationToken = user => jwt.sign(
-  { sub: String(user._id), type: 'email-verification', email: user.email },
-  JWT_SECRET,
-  { expiresIn: '24h', algorithm: JWT_ALGORITHM },
-);
-
 const estadoCorreo = user => ({
   emailVerificado: user.emailVerificado,
   enlaceVerificacionEnviado: Boolean(user.verificacionEnviadaEn),
@@ -62,7 +54,13 @@ const estadoCorreo = user => ({
 
 const enviarVerificacion = async user => {
   const verifyUrl = new URL('verificar-correo', `${FRONTEND_URL}/`);
-  verifyUrl.searchParams.set('token', createEmailVerificationToken(user));
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const issued = await User.updateOne({ _id: user._id, email: user.email, activo: true, emailVerificado: { $ne: true } }, {
+    $set: { emailVerificationToken: tokenHash, emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+  });
+  if (!issued.matchedCount) return false;
+  verifyUrl.searchParams.set('token', token);
   try {
     const resultado = await sendVerificationEmail({ to: user.email, nombre: user.nombre, verifyUrl: verifyUrl.href });
     if (!resultado.sent) return false;
@@ -70,7 +68,6 @@ const enviarVerificacion = async user => {
     console.error('No se pudo enviar el correo de verificación', {
       code: error.code || error.name,
       status: error.statusCode,
-      message: String(error.message || '').slice(0, 180),
     });
     return false;
   }
@@ -90,12 +87,14 @@ const enviarVerificacion = async user => {
  */
 const sendTokenResponse = async (user, statusCode, res, message = 'Operación exitosa', rememberMe = false) => {
   const expiresIn = user.role === 'admin' ? ADMIN_SESSION_EXPIRES_IN : (rememberMe ? REMEMBER_ME_EXPIRES_IN : SESSION_EXPIRES_IN);
-  const token = createToken(user._id, user.tokenVersion, expiresIn);
+  // Una cookie persistente no alarga la vida de la credencial sin refresh token.
+  const sessionMs = Math.min(getDurationMs(expiresIn), 60 * 60 * 1000);
+  const token = createToken(user._id, user.tokenVersion, Math.floor(sessionMs / 1000));
   const cookieOptions = {
     httpOnly: true,
     secure: COOKIE_SECURE,
     sameSite: COOKIE_SAME_SITE,
-    maxAge: getDurationMs(expiresIn),
+    maxAge: sessionMs,
     path: '/',
   };
 
@@ -201,31 +200,29 @@ export const register = asyncHandler(async (req, res, next) => {
 
 /**
  * GET /api/auth/verify-email?token=...
- * Confirma el correo de una cuenta recién creada (token firmado, válido 24h).
+ * Confirma el correo con un token aleatorio de un solo uso, válido 24h.
  * Público; no revela cuentas. La respuesta es clara para la página de retorno.
  */
 export const verifyEmail = asyncHandler(async (req, res) => {
   const enlaceInvalido = () => new AppError('El enlace no es válido o ha vencido. Solicita otro desde Mi perfil.', 400, ErrorCodes.INVALID_VERIFICATION_LINK);
-  let payload;
+  const token = req.query.token;
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) throw enlaceInvalido();
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  // El filtro y el consumo son atómicos: ni reenvíos ni aperturas concurrentes reutilizan el enlace.
+  const user = await User.findOneAndUpdate({
+    emailVerificationToken: tokenHash,
+    emailVerificationExpires: { $gt: new Date() },
+    activo: true,
+    emailVerificado: { $ne: true },
+  }, {
+    $set: { emailVerificado: true },
+    $unset: { emailVerificationToken: 1, emailVerificationExpires: 1 },
+  });
+  if (!user) throw enlaceInvalido();
   try {
-    payload = jwt.verify(req.query.token, JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
+    await sendWelcomeEmail({ to: user.email, nombre: user.nombre });
   } catch {
-    throw enlaceInvalido();
-  }
-  if (payload?.type !== 'email-verification' || typeof payload.email !== 'string' || !/^[a-f\d]{24}$/i.test(payload.sub)) {
-    throw enlaceInvalido();
-  }
-
-  const cuenta = { _id: payload.sub, email: payload.email, activo: true };
-  const user = await User.findOneAndUpdate({ ...cuenta, emailVerificado: { $ne: true } }, { $set: { emailVerificado: true } });
-  if (user) {
-    try {
-      await sendWelcomeEmail({ to: user.email, nombre: user.nombre });
-    } catch {
-      console.error('No se pudo enviar el correo de bienvenida');
-    }
-  } else if (!await User.exists({ ...cuenta, emailVerificado: true })) {
-    throw enlaceInvalido();
+    console.error('No se pudo enviar el correo de bienvenida');
   }
 
   return res.status(200).json({ success: true, message: 'Tu correo quedó confirmado.' });
@@ -270,30 +267,9 @@ export const login = asyncHandler(async (req, res, next) => {
   await sendTokenResponse(user, 200, res, 'Inicio de sesión exitoso', rememberMe === true);
 });
 
-export const iniciarSms = asyncHandler(async (req, res) => {
-  const reto = await solicitarSms(req.body.telefono);
-  res.status(202).json({ success: true, reto, message: 'Código solicitado. Escríbelo en los próximos cinco minutos.' });
-});
-
-export const confirmarSms = asyncHandler(async (req, res) => {
-  const { reto, telefono, codigo } = req.body;
-  await validarCodigoSms(reto, telefono, codigo);
-  const ahora = new Date();
-  const user = await User.findOneAndUpdate({ telefonoAcceso: telefono }, {
-    $setOnInsert: {
-      nombre: 'Cliente', telefono, telefonoVerificado: true,
-      aceptoTerminos: true, aceptoPrivacidad: true, fechaAceptacionTerminos: ahora, fechaAceptacionPrivacidad: ahora,
-    },
-    $addToSet: { authProviders: 'sms' },
-  }, { upsert: true, new: true, runValidators: true });
-  if (!user.activo) throw new AppError('Cuenta inactiva.', 401, ErrorCodes.USER_NOT_FOUND);
-  await consumirCodigoSms(reto);
-  await sendTokenResponse(user, 200, res, 'Celular confirmado.');
-});
-
 /**
  * POST /api/auth/firebase
- * Firebase verifica Google o teléfono+OTP; nuestra API verifica el ID token,
+ * Firebase verifica Google; nuestra API verifica el ID token,
  * enlaza/crea usuario en MongoDB y emite la misma cookie de sesión propia.
  */
 export const firebaseLogin = asyncHandler(async (req, res) => {
@@ -301,12 +277,12 @@ export const firebaseLogin = asyncHandler(async (req, res) => {
   const decoded = await verifyFirebaseIdToken(idToken);
   const provider = decoded.firebase?.sign_in_provider;
   const email = provider === 'google.com' && decoded.email_verified === true && typeof decoded.email === 'string' ? decoded.email.toLowerCase().trim() : undefined;
-  const telefono = provider === 'phone' && typeof decoded.phone_number === 'string' ? decoded.phone_number.trim() : undefined;
-  if (!email && !telefono) throw new AppError('El proveedor debe confirmar tu correo o celular.', 403, ErrorCodes.FIREBASE_TOKEN_INVALID);
+  if (provider !== 'google.com') throw new AppError('Proveedor Firebase no permitido', 403, ErrorCodes.FIREBASE_PROVIDER_NOT_ALLOWED);
+  if (!email) throw new AppError('Google debe confirmar tu correo.', 403, ErrorCodes.FIREBASE_TOKEN_INVALID);
 
   // Google ya confirmó el correo: se puede vincular a una cuenta local del
   // mismo email aunque esa cuenta aún no hubiera verificado su dirección.
-  const identidad = email ? { email } : { telefonoAcceso: telefono };
+  const identidad = { email };
   const cuentaVinculable = { ...identidad, firebaseUid: null, role: 'user', activo: true };
   let user = await User.findOne({ firebaseUid: decoded.uid }) || await User.findOne(cuentaVinculable);
   // Si la cuenta local aún no había confirmado el correo, su contraseña pudo
@@ -331,10 +307,8 @@ export const firebaseLogin = asyncHandler(async (req, res) => {
       fechaAceptacionTerminos: new Date(),
       fechaAceptacionPrivacidad: new Date(),
       emailVerificado: provider === 'google.com' && decoded.email_verified === true,
-      telefonoVerificado: provider === 'phone',
     };
     if (email) crear.email = email;
-    if (telefono) { crear.telefono = telefono; crear.telefonoAcceso = telefono; }
 
     try {
       user = await User.create(crear);
@@ -353,10 +327,7 @@ export const firebaseLogin = asyncHandler(async (req, res) => {
     actualizar.email = email;
     actualizar.emailVerificado = true;
   }
-  if (telefono && provider === 'phone') {
-    actualizar.telefonoAcceso = telefono;
-    actualizar.telefonoVerificado = true;
-  }
+
 
   const operacion = { $set: actualizar, $addToSet: { authProviders: provider } };
   if (vincularSinVerificar) {

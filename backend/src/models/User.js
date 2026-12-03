@@ -41,7 +41,7 @@ const addressSchema = new mongoose.Schema({
 const userSchema = new mongoose.Schema({
   email: {
     type: String,
-    required: false,           // Login por teléfono/Firebase puede no tener email
+    required: false,           // Cuentas antiguas pueden no tener email
     unique: true,              // Índice único automático en MongoDB
     sparse: true,              // Varios usuarios pueden no tener email
     lowercase: true,           // Normaliza a minúsculas
@@ -91,19 +91,16 @@ const userSchema = new mongoose.Schema({
   fechaAceptacionPrivacidad: { type: Date },
   activo: { type: Boolean, default: true },      // Soft delete
   emailVerificado: { type: Boolean, default: false }, // Correo confirmado por el usuario
+  emailVerificationToken: { type: String, select: false },
+  emailVerificationExpires: { type: Date, select: false },
   verificacionSolicitadaEn: Date,
   verificacionEnviadaEn: Date,
-  telefonoVerificado: { type: Boolean, default: false }, // Teléfono verificado por Firebase/OTP
-  telefonoAcceso: { type: String, unique: true, sparse: true }, // Identidad verificada, independiente del teléfono editable de contacto.
   ultimoAcceso: { type: Date },                  // Tracking actividad
   tokenVersion: { type: Number, default: 0, min: 0 },
 
   // --- Firebase Authentication ---
   firebaseUid: { type: String, unique: true, sparse: true },
-  authProviders: { type: [String], default: [] }, // 'password' | 'google.com' | 'phone'
-  smsLastSentAt: { type: Date },                 // Último OTP solicitado (límite diario best-effort)
-  smsSentDate: { type: String },                 // YYYY-MM-DD
-  smsSentCount: { type: Number, default: 0, min: 0 },
+  authProviders: { type: [String], default: [] }, // 'password' | 'google.com'
 
   // --- Password Reset ---
   resetPasswordToken: { type: String, select: false },     // Token hash (no se devuelve)
@@ -131,6 +128,7 @@ userSchema.pre('save', async function (next) {
 // Método de instancia: Comparar password plano con hash guardado
 // Uso: const isMatch = await user.compararPassword('password123')
 userSchema.methods.compararPassword = async function (password) {
+  if (typeof this.password !== 'string' || typeof password !== 'string') return false;
   return await bcrypt.compare(password, this.password);
 };
 
