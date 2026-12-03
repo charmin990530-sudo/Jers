@@ -135,16 +135,6 @@
             }
             <label class="campo">
               <span>Celular con indicativo de país</span>
-              <input [(ngModel)]="telefonoSms" name="telefonoSms" type="tel" autocomplete="tel" [readonly]="!!retoSms()" placeholder="+57" />
-            </label>
-            @if (retoSms()) {
-              <label class="campo">
-                <span>Código SMS de seis dígitos</span>
-                <input [(ngModel)]="codigoSms" name="codigoSms" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
-              </label>
-              <button type="button" class="cardbtn secondary" (click)="confirmarCodigoSms()" [disabled]="cargando()">Verificar código</button>
-            } @else {
-              <button type="button" class="cardbtn secondary" (click)="enviarCodigoSms()" [disabled]="cargando()">Enviar código por SMS</button>
             }
           </div>
         }

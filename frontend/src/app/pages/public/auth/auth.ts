@@ -36,14 +36,11 @@ export class Auth {
     confirmarPassword = '';
     nombre = '';
     apellido = '';
-    telefono = '+57';
+    telefono = '';
     aceptoTerminos = false;
     aceptoPrivacidad = false;
 
     aceptaAccesoAlternativo = false;
-    telefonoSms = '+57';
-    codigoSms = '';
-    readonly retoSms = signal<string | null>(null);
 
     get aceptaAcceso(): boolean {
         return this.aceptaAccesoAlternativo || (this.aceptoTerminos && this.aceptoPrivacidad);
@@ -254,57 +251,6 @@ export class Auth {
             this.error.set(code === 'auth/popup-blocked'
                 ? 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e intenta de nuevo.'
                 : (error as Error)?.message || 'No se pudo iniciar sesión con Google.');
-            this.cargando.set(false);
-        }
-    }
-
-    async enviarCodigoSms(): Promise<void> {
-        if (this.cargando()) return;
-        this.error.set(null);
-        this.aviso.set(null);
-        const telefono = this.telefonoSms.trim();
-        if (!/^\+[1-9]\d{6,14}$/.test(telefono)) {
-            this.error.set('Escribe tu número con el indicativo de país, por ejemplo +57 seguido del celular.');
-            return;
-        }
-        if (!this.aceptaAcceso) {
-            this.error.set('Acepta los términos y la privacidad para solicitar el SMS.');
-            return;
-        }
-        this.cargando.set(true);
-        try {
-            const respuesta = await this.api.solicitarSms(telefono, this.aceptaAcceso);
-            if (!respuesta.ok) { this.error.set(respuesta.msg); return; }
-            this.telefonoSms = telefono;
-            this.retoSms.set(respuesta.data.reto);
-            this.aviso.set(respuesta.msg);
-        } finally {
-            this.cargando.set(false);
-        }
-    }
-
-    async confirmarCodigoSms(): Promise<void> {
-        const reto = this.retoSms();
-        if (!reto || this.cargando()) return;
-        this.error.set(null);
-        if (!/^\d{6}$/.test(this.codigoSms.trim())) {
-            this.error.set('Escribe los seis dígitos del SMS.');
-            return;
-        }
-        if (!this.aceptaAcceso) {
-            this.error.set('Acepta los términos y la privacidad para continuar.');
-            return;
-        }
-        this.cargando.set(true);
-        try {
-            const respuesta = await this.api.confirmarSms(this.telefonoSms, reto, this.codigoSms.trim(), this.aceptaAcceso);
-            if (!respuesta.ok) { this.error.set(respuesta.msg); return; }
-            this.codigoSms = '';
-            this.retoSms.set(null);
-            this.aviso.set(null);
-            this.exito.set(true);
-            this.irAlDestino();
-        } finally {
             this.cargando.set(false);
         }
     }
