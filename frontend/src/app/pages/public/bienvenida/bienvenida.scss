@@ -1,4 +1,5 @@
-:host { display: block; --story-progress: 0; }
+:host { display: block; width: 100%; min-width: 0; --story-progress: 0; }
+.welcome, .story-scroll, .story-stage { width: 100%; min-width: 0; max-width: 100%; }
 .welcome { --ink: #082e24; --cream: #f7f1df; --muted: #d3d6ca; --gold: #e5d69e; background: var(--ink); color: var(--cream); }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; }
