@@ -39,11 +39,11 @@ export async function provisionAdmin({ email, accessFile, origin, rotateExisting
     if (user) {
       const result = await User.updateOne(
         { _id: user._id, role: 'admin', activo: true, password: user.password, tokenVersion: user.tokenVersion },
-        { $set: { password: await bcrypt.hash(password, 12) }, $inc: { tokenVersion: 1 }, $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } },
+        { $set: { password: await bcrypt.hash(password, 12), emailVerificado: true }, $inc: { tokenVersion: 1 }, $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } },
       );
       if (result.modifiedCount !== 1) fail('La cuenta cambió durante la operación; no se sobrescribió su acceso.');
     } else {
-      user = await User.create({ email, password, nombre: 'Administrador', apellido: 'By Jers', role: 'admin', activo: true });
+      user = await User.create({ email, password, nombre: 'Administrador', apellido: 'By Jers', role: 'admin', activo: true, emailVerificado: true });
     }
   } catch (error) { fs.unlinkSync(accessFile); throw error; }
   return { email, accessFile, action, dashboard: `${url.origin}/admin` };

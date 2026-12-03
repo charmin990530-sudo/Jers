@@ -386,6 +386,7 @@ async function seed() {
       password: adminPassword,
       telefono: '3001234567',
       role: 'admin',
+      emailVerificado: true,
       aceptoTerminos: true,
       aceptoPrivacidad: true,
       fechaAceptacionTerminos: new Date(),

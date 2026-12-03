@@ -126,6 +126,17 @@ describe('Auth API', () => {
       expect(res.headers['set-cookie']).toBeDefined();
     });
 
+    it('permite entrar al administrador aunque su correo no esté verificado', async () => {
+      const admin = { nombre: 'Admin', apellido: 'Prueba', email: 'admin-verif@example.com', password: 'AdminFicticia2026!', aceptoTerminos: true, aceptoPrivacidad: true };
+      await User.create({ ...admin, role: 'admin', emailVerificado: false });
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email: admin.email, password: admin.password })
+        .expect(200);
+      expect(res.body.user.role).toBe('admin');
+      await request(app).get('/api/auth/me').set('Cookie', res.headers['set-cookie'][0].split(';')[0]).expect(200);
+    });
+
     it('debe fallar con contraseña incorrecta', async () => {
       const res = await request(app)
         .post('/api/auth/login')

@@ -86,7 +86,10 @@ const enviarVerificacion = async user => {
  * @param {String} message - Mensaje para frontend
  */
 const sendTokenResponse = async (user, statusCode, res, message = 'Operación exitosa', rememberMe = false) => {
-  if (user.emailVerificado !== true) {
+  // Los administradores se aprovisionan por CLI con una identidad de confianza;
+  // exigirles la confirmación por correo los dejaría fuera del panel si la
+  // cuenta se creó antes de esta regla.
+  if (user.role !== 'admin' && user.emailVerificado !== true) {
     throw new AppError('Confirma tu correo antes de iniciar sesión. Revisa tu bandeja de entrada y spam o solicita otro enlace.', 403, ErrorCodes.EMAIL_NOT_VERIFIED);
   }
   const expiresIn = user.role === 'admin' ? ADMIN_SESSION_EXPIRES_IN : (rememberMe ? REMEMBER_ME_EXPIRES_IN : SESSION_EXPIRES_IN);
