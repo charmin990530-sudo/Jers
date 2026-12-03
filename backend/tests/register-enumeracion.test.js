@@ -42,7 +42,7 @@ const createTestApp = () => {
 const DATOS = {
   nombre: 'Nueva',
   apellido: 'Cliente',
-  password: 'ClaveSegura123',
+  password: 'ClaveSegura2026!',
   telefono: '3001234567',
   aceptoTerminos: true,
   aceptoPrivacidad: true,
@@ -129,7 +129,8 @@ describe('register: efectos reales', () => {
     const login = await request(app)
       .post('/api/auth/login')
       .send({ email: 'creada@example.com', password: DATOS.password });
-    expect(login.status).toBe(200);
+    expect(login.status).toBe(403);
+    expect(login.body.error.code).toBe('EMAIL_NOT_VERIFIED');
   });
 
   it('la cuenta existente NO se toca ni se duplica', async () => {

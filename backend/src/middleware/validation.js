@@ -80,7 +80,7 @@ const optionalBooleanQuery = z.preprocess(
 );
 
 // bcrypt solo utiliza los primeros 72 bytes, también con caracteres Unicode.
-const newPassword = z.string().min(8, 'La contraseña debe tener al menos 8 caracteres')
+const newPassword = z.string().refine(value => [...value].length >= 15, 'La contraseña debe tener al menos 15 caracteres')
   .max(72).refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'La contraseña no puede superar 72 bytes UTF-8');
 const passwordInput = z.string().min(1, 'Contraseña requerida').max(72)
   .refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'La contraseña no puede superar 72 bytes UTF-8');
@@ -132,6 +132,11 @@ export const schemas = {
     password: passwordInput,
     rememberMe: z.boolean().optional().default(false),
   }),
+
+  resendVerification: z.object({
+    email: z.string().max(254).email('Email inválido').toLowerCase().optional(),
+    password: passwordInput.optional(),
+  }).strict().default({}),
 
   // POST /api/auth/firebase
   firebaseLogin: z.object({

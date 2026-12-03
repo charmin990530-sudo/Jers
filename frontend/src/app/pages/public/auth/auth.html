@@ -10,7 +10,7 @@
     @if (modo() === 'login') {
       <p class="eyebrow text-accent">Bienvenido de nuevo</p>
       <h1 class="titulo-auth">Ingresa a tu cuenta</h1>
-    } @else if (modo() === 'registro' && exito() && aviso()) {
+    } @else if (modo() === 'registro' && exito()) {
       <h1 class="titulo-auth">Confirma tu correo</h1>
     } @else if (modo() === 'registro') {
       <p class="eyebrow text-accent">Únete a By Jers</p>
@@ -23,11 +23,12 @@
       <h1 class="titulo-auth">Cambia tu contraseña</h1>
     }
 
-    @if (exito() && modo() === 'registro' && aviso()) {
+    @if (exito() && modo() === 'registro') {
       <p>{{ email }}</p>
       <p class="aviso" role="status">{{ aviso() }}</p>
-      <p class="cambio"><a routerLink="/perfil">Ir a Mi perfil</a></p>
-      <button type="button" class="cardbtn" (click)="irAlDestino()">Continuar</button>
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      <button type="button" class="cardbtn" (click)="reenviarConfirmacion()" [disabled]="cargando()">{{ cargando() ? 'Enviando…' : 'Reenviar confirmación' }}</button>
+      <p class="cambio"><button type="button" (click)="cambiarModo('login')">Ya confirmé mi correo: iniciar sesión</button></p>
     } @else if (exito() && modo() !== 'reset-password') {
       <p class="mensaje-exito" role="status">¡Listo! Redirigiendo…</p>
     } @else {
@@ -56,32 +57,36 @@
           <label class="campo">
             <span>Contraseña</span>
             <span class="campo-password">
-              <input [(ngModel)]="password" name="password" [type]="verPassword() ? 'text' : 'password'" required [minlength]="modo() === 'registro' ? 8 : 1" autocomplete="current-password" />
+              <input [(ngModel)]="password" name="password" [type]="verPassword() ? 'text' : 'password'" required [minlength]="modo() === 'registro' ? passwordMin : 1" maxlength="72" [attr.autocomplete]="modo() === 'registro' ? 'new-password' : 'current-password'" />
               <button type="button" class="ver-password" (click)="verPassword.set(!verPassword())" [attr.aria-label]="verPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
                 {{ verPassword() ? 'Ocultar' : 'Ver' }}
               </button>
             </span>
             @if (modo() === 'registro') {
-              <small>Mínimo 8 caracteres.</small>
+              <small>{{ passwordHint }}</small>
             }
           </label>
+        }
+
+        @if (modo() === 'registro') {
+          <label class="campo"><span>Confirma la contraseña</span><input [(ngModel)]="confirmarPassword" name="confirmarPassword" type="password" required [minlength]="passwordMin" maxlength="72" autocomplete="new-password" /></label>
         }
 
         @if (modo() === 'reset-password') {
           <label class="campo">
             <span>Nueva contraseña</span>
             <span class="campo-password">
-              <input [(ngModel)]="password" name="password" [type]="verPassword() ? 'text' : 'password'" required minlength="8" maxlength="128" autocomplete="new-password" />
+              <input [(ngModel)]="password" name="password" [type]="verPassword() ? 'text' : 'password'" required [minlength]="passwordMin" maxlength="72" autocomplete="new-password" />
               <button type="button" class="ver-password" (click)="verPassword.set(!verPassword())" [attr.aria-label]="verPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
                 {{ verPassword() ? 'Ocultar' : 'Ver' }}
               </button>
             </span>
-            <small>Mínimo 8 caracteres.</small>
+            <small>{{ passwordHint }}</small>
           </label>
 
           <label class="campo">
             <span>Repite la nueva contraseña</span>
-            <input [(ngModel)]="confirmarPassword" name="confirmarPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" />
+            <input [(ngModel)]="confirmarPassword" name="confirmarPassword" type="password" required [minlength]="passwordMin" maxlength="72" autocomplete="new-password" />
           </label>
         }
 
@@ -110,6 +115,12 @@
           <p class="aviso" role="status">{{ aviso() }}</p>
         }
 
+        @if (pendienteVerificacion() && modo() === 'login') {
+          <button type="button" class="cardbtn secondary" (click)="reenviarConfirmacion()" [disabled]="cargando()">Reenviar confirmación</button>
+        }
+        @if (pendienteVerificacion() && modo() === 'reset-password') {
+          <a routerLink="/login">Iniciar sesión o solicitar otro enlace de confirmación</a>
+        }
         <button class="cardbtn" type="submit" [disabled]="cargando() || form.invalid">
           @if (cargando()) {
             Procesando…

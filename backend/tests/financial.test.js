@@ -52,14 +52,14 @@ const conCsrf = (agent, method) => (url, body, headers = {}) => {
 const registrar = async email => {
   const agent = await nuevoAgente();
   const alta = await conCsrf(agent, 'post')('/api/auth/register', {
-    nombre: 'Cli', apellido: 'Prueba', email, password: 'ClaveSegura123',
+    nombre: 'Cli', apellido: 'Prueba', email, password: 'ClaveSegura2026!',
     aceptoTerminos: true, aceptoPrivacidad: true,
   });
   expect(alta.status).toBe(201);
   await User.updateOne({ email }, { $set: { emailVerificado: true } });
 
   const login = await conCsrf(agent, 'post')('/api/auth/login', {
-    email, password: 'ClaveSegura123',
+    email, password: 'ClaveSegura2026!',
   });
   expect(login.status).toBe(200);
   return { agent, id: login.body.user.id };
@@ -98,12 +98,13 @@ beforeEach(async () => {
   const correoAdmin = `admin_${Date.now()}_${Math.random()}@byjers.com`;
   const alta = await conCsrf(admin, 'post')('/api/auth/register', {
     nombre: 'Admin', apellido: 'Fin', email: correoAdmin,
-    password: 'ClaveSegura123', aceptoTerminos: true, aceptoPrivacidad: true,
+    password: 'ClaveSegura2026!', aceptoTerminos: true, aceptoPrivacidad: true,
   });
   expect(alta.status).toBe(201);
   // El registro no deja conectado desde B-02, así que el id sale del login.
+  await User.updateOne({ email: correoAdmin }, { $set: { emailVerificado: true } });
   const sesionAdmin = await conCsrf(admin, 'post')('/api/auth/login', {
-    email: correoAdmin, password: 'ClaveSegura123',
+    email: correoAdmin, password: 'ClaveSegura2026!',
   });
   expect(sesionAdmin.status).toBe(200);
   await User_setRole(sesionAdmin.body.user.id, 'admin');

@@ -40,11 +40,11 @@ describe('Central security middleware', () => {
   });
 
   it('allows a valid CSRF flow to authenticate', async () => {
-    await User.create({
+    await User.create({ emailVerificado: true,
       nombre: 'Security',
       apellido: 'User',
       email: 'security-user@example.com',
-      password: 'password123',
+      password: 'PasswordFicticia123!',
       aceptoTerminos: true,
       aceptoPrivacidad: true,
     });
@@ -54,7 +54,7 @@ describe('Central security middleware', () => {
       .set('Origin', origin)
       .set('Cookie', csrfCookie(issued))
       .set('X-CSRF-Token', issued.body.csrfToken)
-      .send({ email: 'security-user@example.com', password: 'password123' })
+      .send({ email: 'security-user@example.com', password: 'PasswordFicticia123!' })
       .expect(200);
     expect(response.body.user.email).toBe('security-user@example.com');
     expect(response.headers['set-cookie'].some(value => value.startsWith('token='))).toBe(true);

@@ -37,12 +37,13 @@ router.get('/csrf', getCsrfToken);
 router.post('/forgot-password', validate(schemas.forgotPassword), forgotPassword);
 router.post('/reset-password', validate(schemas.resetPassword), resetPassword);
 router.get('/verify-email', verifyEmail);
+router.post('/resend-verification', optionalAuth, validate(schemas.resendVerification), reenviarVerificacion);
 
 // ==========================================
 // RUTAS PROTEGIDAS (requieren autenticación)
 // ==========================================
 router.use(authenticate);
-router.post('/resend-verification', reenviarVerificacion);
+
 
 router.get('/me', getMe);
 router.post('/data-export', validate(schemas.exportData), exportData);

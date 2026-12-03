@@ -6,6 +6,8 @@ import { FirebaseAuthService } from '../../../core/services/firebase-auth.servic
 import { mensajeError } from '../../../shared/utils/format';
 import { returnPath } from '../../../shared/utils/return-path';
 
+import { passwordError, PASSWORD_HINT, PASSWORD_MIN_LENGTH } from '../../../shared/utils/password-policy';
+
 type Modo = 'login' | 'registro' | 'recuperar' | 'reset-password';
 
 @Component({
@@ -20,6 +22,9 @@ export class Auth {
     private router = inject(Router);
     readonly firebase = inject(FirebaseAuthService);
 
+    readonly passwordMin = PASSWORD_MIN_LENGTH;
+    readonly passwordHint = PASSWORD_HINT;
+    readonly pendienteVerificacion = signal(false);
     readonly modo = signal<Modo>('login');
     readonly cargando = signal(false);
     readonly error = signal<string | null>(null);
@@ -71,6 +76,7 @@ export class Auth {
         this.error.set(null);
         this.aviso.set(null);
         this.exito.set(false);
+        this.pendienteVerificacion.set(false);
     }
 
     async enviar(): Promise<void> {
@@ -103,6 +109,7 @@ export class Auth {
         this.cargando.set(false);
 
         if (!respuesta.ok) {
+            this.pendienteVerificacion.set(respuesta.data?.code === 'EMAIL_NOT_VERIFIED');
             this.error.set(mensajeError(respuesta, 'No se pudo iniciar sesión.'));
             return;
         }
@@ -120,8 +127,12 @@ export class Auth {
             this.error.set('Ingresa un email válido.');
             return;
         }
-        if (this.password.length < 8 || new TextEncoder().encode(this.password).length > 72) {
-            this.error.set('Usa al menos 8 caracteres y hasta 72 bytes UTF-8 para la contraseña.');
+        if (passwordError(this.password)) {
+            this.error.set(passwordError(this.password));
+            return;
+        }
+        if (this.password !== this.confirmarPassword) {
+            this.error.set('Las contraseñas no coinciden.');
             return;
         }
         if (!this.aceptoTerminos || !this.aceptoPrivacidad) {
@@ -146,23 +157,27 @@ export class Auth {
             return;
         }
 
-        const sesion = await this.api.login({ email: this.email.trim(), password: this.password });
         this.cargando.set(false);
-
-        if (!sesion.ok) {
-            this.modo.set('login');
-            this.error.set('Revisa tus datos para iniciar sesión o solicita recuperar el acceso.');
-            return;
-        }
-
         this.exito.set(true);
-        if (sesion.data?.user?.emailVerificado) {
-            this.irAlDestino();
-            return;
+        this.pendienteVerificacion.set(true);
+        this.aviso.set(registro.msg || 'Revisa tu correo y pulsa «Confirmar mi correo» antes de iniciar sesión. Revisa también spam.');
+    }
+
+    async reenviarConfirmacion(): Promise<void> {
+        if (this.cargando()) return;
+        this.cargando.set(true);
+        this.error.set(null);
+        this.aviso.set(null);
+        try {
+            const respuesta = await this.api.reenviarVerificacion({ email: this.email.trim(), password: this.password });
+            if (!respuesta.ok) {
+                this.error.set(mensajeError(respuesta, 'No se pudo enviar el correo.'));
+                return;
+            }
+            this.aviso.set(respuesta.msg);
+        } finally {
+            this.cargando.set(false);
         }
-        this.aviso.set(sesion.data?.user?.enlaceVerificacionEnviado
-            ? 'Abre el mensaje de By Jers y pulsa «Confirmar mi correo». El enlace vence en 24 horas. Revisa también la carpeta de spam.'
-            : 'Tu cuenta está guardada. El correo de confirmación sigue pendiente de envío. Puedes solicitar otro enlace desde Mi perfil.');
     }
 
     /**
@@ -207,8 +222,8 @@ export class Auth {
             this.error.set('El enlace no es válido o ya caducó. Pide uno nuevo.');
             return;
         }
-        if (this.password.length < 8 || new TextEncoder().encode(this.password).length > 72) {
-            this.error.set('Usa al menos 8 caracteres y hasta 72 bytes UTF-8 para la contraseña.');
+        if (passwordError(this.password)) {
+            this.error.set(passwordError(this.password));
             return;
         }
         if (this.password !== this.confirmarPassword) {
@@ -229,6 +244,12 @@ export class Auth {
             return;
         }
 
+        if (respuesta.data?.verificationRequired) {
+            this.exito.set(true);
+            this.pendienteVerificacion.set(true);
+            this.aviso.set(respuesta.msg);
+            return;
+        }
         await this.api.getMe();
         this.exito.set(true);
         this.aviso.set('Tu contraseña quedó actualizada. Entrando…');

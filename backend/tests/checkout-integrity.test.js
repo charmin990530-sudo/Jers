@@ -138,6 +138,8 @@ it('impide comprar sin correo verificado y conserva carrito, stock y pedidos', a
   expect(await Order.countDocuments()).toBe(0);
   expect((await Product.findById(product._id)).stock).toBe(10);
   expect((await Cart.findOne({ usuario: user._id })).items).toHaveLength(1);
+  await request(app).get('/api/cart').set('Cookie', cookie).expect(403);
+  await User.updateOne({ _id: user._id }, { $set: { emailVerificado: true } });
   await request(app).get('/api/cart').set('Cookie', cookie).query({ rewardId: { $ne: null } }).expect(400);
 });
 

@@ -25,7 +25,7 @@ describe('Auth API', () => {
     nombre: 'Test',
     apellido: 'User',
     email: 'test@example.com',
-    password: 'password123',
+    password: 'PasswordFicticia123!',
     telefono: '3001234567',
     aceptoTerminos: true,
     aceptoPrivacidad: true
@@ -58,6 +58,10 @@ describe('Auth API', () => {
       expect(guardado).not.toBeNull();
       expect(guardado.password).not.toBe(testUser.password);
 
+      const bloqueado = await request(app).post('/api/auth/login').send({ email: testUser.email, password: testUser.password }).expect(403);
+      expect(bloqueado.body.error.code).toBe('EMAIL_NOT_VERIFIED');
+      expect(bloqueado.headers['set-cookie']).toBeUndefined();
+      await User.updateOne({ email: testUser.email }, { $set: { emailVerificado: true } });
       const login = await request(app)
         .post('/api/auth/login')
         .send({ email: testUser.email, password: testUser.password })
@@ -106,6 +110,7 @@ describe('Auth API', () => {
       await request(app)
         .post('/api/auth/register')
         .send(testUser);
+      await User.updateOne({ email: testUser.email }, { $set: { emailVerificado: true } });
     });
 
     it('debe loguear usuario con credenciales correctas', async () => {
@@ -149,7 +154,7 @@ describe('Auth API', () => {
 
     beforeEach(async () => {
       const hashedPassword = await bcrypt.hash(testUser.password, 12);
-      const user = await User.create({ ...testUser, password: hashedPassword });
+      const user = await User.create({ ...testUser, emailVerificado: true, password: hashedPassword });
       
       const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: '7d' });
       authCookie = `${JWT_COOKIE_NAME}=${token}`;

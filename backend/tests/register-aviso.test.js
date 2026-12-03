@@ -75,7 +75,7 @@ describe('B-02: aviso al titular de la cuenta', () => {
       nombre: 'Titular',
       apellido: 'Real',
       email: 'titular@example.com',
-      password: 'ClaveSegura123',
+      password: 'ClaveSegura2026!',
       aceptoTerminos: true,
       aceptoPrivacidad: true,
     });
@@ -99,7 +99,7 @@ describe('B-02: aviso al titular de la cuenta', () => {
       nombre: 'Titular',
       apellido: 'Real',
       email: 'reintento@example.com',
-      password: 'ClaveSegura123',
+      password: 'ClaveSegura2026!',
       aceptoTerminos: true,
       aceptoPrivacidad: true,
     });
@@ -118,7 +118,7 @@ describe('B-02: aviso al titular de la cuenta', () => {
       nombre: 'Titular',
       apellido: 'Real',
       email: 'smtp@example.com',
-      password: 'ClaveSegura123',
+      password: 'ClaveSegura2026!',
       aceptoTerminos: true,
       aceptoPrivacidad: true,
     });

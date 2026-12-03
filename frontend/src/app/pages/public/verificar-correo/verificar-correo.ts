@@ -15,7 +15,7 @@ import { ApiService } from '../../../core/services/api.service';
         <p>Ya confirmaste tu dirección de correo.</p>
       } @else {
         <h1>No se pudo verificar</h1>
-        <p>{{ mensaje() || 'El enlace no es válido o ha vencido. Solicita otro desde Mi perfil.' }}</p>
+        <p>{{ mensaje() || 'El enlace no es válido o ha vencido. Solicita otro desde la pantalla de inicio de sesión.' }}</p>
       }
 
       <div class="acciones">
@@ -23,7 +23,7 @@ import { ApiService } from '../../../core/services/api.service';
         @if (estado() === 'ok') {
           <a routerLink="/login" class="btn btn-primario">Iniciar sesión</a>
         } @else if (estado() === 'error') {
-          <a routerLink="/perfil" class="btn btn-primario">Solicitar otro enlace</a>
+          <a routerLink="/login" class="btn btn-primario">Solicitar otro enlace</a>
         }
       </div>
     </section>

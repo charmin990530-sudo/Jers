@@ -28,7 +28,7 @@ it('crea una cuenta Google de un solo nombre con la identidad confirmada por Fir
 it('vincula una cuenta local existente cuando Google confirma el mismo correo', async () => {
   const local = await User.create({
     nombre: 'Cuenta', apellido: 'Local', email: 'google-vinculo@example.test',
-    emailVerificado: false, password: 'ClaveLocal123!', ...consentimiento,
+    emailVerificado: false, password: 'ClaveLocalSegura123!', ...consentimiento,
   });
   verificarFirebase.mockResolvedValue({
     uid: 'google-vinculo', name: 'Cuenta Local', email: 'google-vinculo@example.test',
@@ -45,7 +45,7 @@ it('vincula una cuenta local existente cuando Google confirma el mismo correo', 
   expect(vinculada.tokenVersion).toBe(local.tokenVersion + 1);
   // La contraseña que existía sin correo verificado deja de servir.
   await request(app).post('/api/auth/login')
-    .send({ email: local.email, password: 'ClaveLocal123!' }).expect(401);
+    .send({ email: local.email, password: 'ClaveLocalSegura123!' }).expect(401);
 });
 
 it('rechaza acceso por teléfono y conserva la contraseña ausente sin error 500', async () => {
@@ -57,5 +57,5 @@ it('rechaza acceso por teléfono y conserva la contraseña ausente sin error 500
   verificarFirebase.mockResolvedValue({ uid: 'google-only', email: 'google-only@example.test', email_verified: true, firebase: { sign_in_provider: 'google.com' } });
   const agente = request.agent(app);
   await agente.post('/api/auth/firebase').send({ idToken: 'fixture-de-prueba-de-google', ...consentimiento }).expect(200);
-  await agente.patch('/api/auth/password').send({ currentPassword: 'PruebaSegura123!', newPassword: 'NuevaSegura123!', confirmPassword: 'NuevaSegura123!' }).expect(400);
+  await agente.patch('/api/auth/password').send({ currentPassword: 'PruebaSegura123!', newPassword: 'NuevaClaveSegura123!', confirmPassword: 'NuevaClaveSegura123!' }).expect(400);
 });

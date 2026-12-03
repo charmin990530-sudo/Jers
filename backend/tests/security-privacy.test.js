@@ -19,7 +19,7 @@ app.use(express.json()); app.use(cookieParser());
 for (const [path, router] of Object.entries(routes)) app.use('/api/' + path, router);
 app.use(errorHandler);
 const password = 'ClaveFicticia2026!';
-const createUser = (email, extra = {}) => User.create({nombre:'Persona',apellido:'Ficticia',email,password,aceptoTerminos:true,aceptoPrivacidad:true,...extra});
+const createUser = (email, extra = {}) => User.create({ emailVerificado: true,nombre:'Persona',apellido:'Ficticia',email,password,aceptoTerminos:true,aceptoPrivacidad:true,...extra});
 const cookie = (user, expiresIn = '1h') => `${JWT_COOKIE_NAME}=${jwt.sign({id:user._id,ver:user.tokenVersion},JWT_SECRET,{expiresIn})}`;
 const address = {alias:'Casa ficticia',nombreCompleto:'Persona Ficticia',telefono:'3000000000',direccion:'Calle ficticia 123',ciudad:'Bogotá',departamento:'Cundinamarca'};
 const product = () => Product.create({nombre:'Producto ficticio',descripcion:'Descripción de producto ficticio',precio:1000,stock:5,categoria:'507f1f77bcf86cd799439011',marca:'507f1f77bcf86cd799439012',imagenes:[{url:'/img/logo/logo.webp'}]});

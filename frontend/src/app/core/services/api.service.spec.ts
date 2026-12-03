@@ -190,6 +190,19 @@ describe('Sincronización de la cuenta',()=>{
 });
 
 describe('Confirmación de acceso',()=>{
+  it('descarta una sesión anterior si el servidor exige verificar el correo', async () => {
+    TestBed.configureTestingModule({ providers: [
+      { provide: DOCUMENT, useValue: { cookie: '', defaultView: { location: { origin: 'http://localhost:3000' }, dispatchEvent: () => {} }, querySelector: () => null } },
+      { provide: FeedbackService, useValue: { success: () => Promise.resolve() } },
+    ] });
+    const api = TestBed.inject(ApiService);
+    api.usuario.set({ id: 'cliente', emailVerificado: false });
+    spyOn(globalThis, 'fetch').and.resolveTo(Response.json({ error: { code: 'EMAIL_NOT_VERIFIED', message: 'Confirma tu correo' } }, { status: 403 }));
+    await api.getMe();
+    expect(api.usuario()).toBeNull();
+    expect(api.estaLogueado()).toBeFalse();
+  });
+
   it('anuncia login correcto solo después de autenticar y conserva errores como errores',async()=>{
     const feedback=jasmine.createSpyObj('FeedbackService',['success']);
     const doc={cookie:'jers_csrf=ficticio',defaultView:{location:{origin:'http://localhost:3000'},dispatchEvent:()=>{}},querySelector:()=>null};

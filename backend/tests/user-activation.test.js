@@ -35,11 +35,11 @@ const createTestApp = () => {
   return app;
 };
 
-const crearUsuario = (overrides = {}) => User.create({
+const crearUsuario = (overrides = {}) => User.create({ emailVerificado: true,
   nombre: 'Usuario',
   apellido: 'Prueba',
   email: `u${Math.random().toString(36).slice(2, 9)}@example.com`,
-  password: bcrypt.hashSync('ClaveSegura123', 12),
+  password: bcrypt.hashSync('ClaveSegura2026!', 12),
   aceptoTerminos: true,
   aceptoPrivacidad: true,
   ...overrides,

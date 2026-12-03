@@ -10,7 +10,9 @@ Angular 20 + TypeScript, Node.js + Express 4, MongoDB + Mongoose, Firebase Authe
 
 - Catálogo por categorías, marcas, búsqueda y promociones.
 - Carrito, checkout y pedidos con confirmación por WhatsApp.
-- Registro con correo verificado, inicio de sesión, recuperación de contraseña y acceso con Google.
+- Registro con correo obligatorio de confirmación antes de iniciar sesión; reenvío con correo y contraseña sin abrir sesión. Google valida el correo con su proveedor.
+- Contraseñas nuevas de al menos 15 caracteres (máximo 72 bytes UTF-8), también al recuperar o cambiar la clave. Las contraseñas anteriores siguen funcionando.
+- Catálogo y carrito públicos para visitantes; cuenta, checkout, pedidos y administración requieren una sesión con el correo confirmado.
 - Roles de cliente y administrador, con panel para productos, categorías, marcas, pedidos, usuarios, contactos y solicitudes de datos.
 - Estudio de maquillaje con premios y descuentos validados en el servidor.
 - Exportación de datos y solicitudes de privacidad.

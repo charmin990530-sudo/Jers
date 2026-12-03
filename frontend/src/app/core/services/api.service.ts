@@ -30,6 +30,7 @@ const CODIGOS_SESION = new Set([
     'TOKEN_EXPIRED',
     'TOKEN_REVOKED',
     'USER_NOT_FOUND',
+    'EMAIL_NOT_VERIFIED',
 ]);
 
 const CLAVE_CSRF = 'jers_csrf';
@@ -320,7 +321,7 @@ export class ApiService {
         return response;
     }
     changePassword(datos: any) { return this.request('/auth/password', { method: 'PATCH', body: datos }); }
-    reenviarVerificacion() { return this.request('/auth/resend-verification', { method: 'POST' }); }
+    reenviarVerificacion(credenciales?: { email: string; password: string }) { return this.request('/auth/resend-verification', { method: 'POST', body: credenciales ?? {} }); }
     exportData(currentPassword: string) { return this.request('/auth/data-export', { method: 'POST', body: { currentPassword } }); }
     getDataRequests() { return this.request('/auth/data-requests'); }
     requestDataAction(datos: any) { return this.request('/auth/data-requests', { method: 'POST', body: datos }); }

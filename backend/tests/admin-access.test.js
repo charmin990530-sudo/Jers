@@ -35,7 +35,7 @@ describe('Acceso del administrador por CLI', () => {
   });
   it('no asciende clientes ni reactiva cuentas inactivas', async () => {
     const o = options();
-    const user = await User.create({ email: o.email, password: 'Ficticia123!', nombre: 'Cliente', apellido: 'Prueba' });
+    const user = await User.create({ email: o.email, password: 'ClaveFicticia123!', nombre: 'Cliente', apellido: 'Prueba' });
     await expect(provisionAdmin({ ...o, rotateExisting: true })).rejects.toThrow('no es un administrador activo');
     await User.updateOne({ _id: user.id }, { role: 'admin', activo: false });
     await expect(provisionAdmin({ ...o, rotateExisting: true })).rejects.toThrow('no es un administrador activo');
@@ -43,10 +43,10 @@ describe('Acceso del administrador por CLI', () => {
   });
   it('un fallo al guardar el archivo no cambia la contraseña ni las sesiones', async () => {
     const o = options();
-    const user = await User.create({ email: o.email, password: 'Ficticia123!', nombre: 'Admin', apellido: 'Prueba', role: 'admin' });
+    const user = await User.create({ email: o.email, password: 'ClaveFicticia123!', nombre: 'Admin', apellido: 'Prueba', role: 'admin' });
     await expect(provisionAdmin({ ...o, accessFile: path.join(directory, 'ausente', '.env.admin.json'), rotateExisting: true })).rejects.toThrow();
     const unchanged = await User.findById(user.id).select('+password');
-    expect(await unchanged.compararPassword('Ficticia123!')).toBe(true);
+    expect(await unchanged.compararPassword('ClaveFicticia123!')).toBe(true);
     expect(unchanged.tokenVersion).toBe(0);
   });
 });

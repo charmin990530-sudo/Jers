@@ -26,7 +26,7 @@ const userPayload = email => ({
   nombre: 'Prueba',
   apellido: 'Segura',
   email,
-  password: 'password123',
+  password: 'PasswordFicticia123!',
   aceptoTerminos: true,
   aceptoPrivacidad: true,
 });
@@ -50,6 +50,7 @@ describe('Security and commerce flows', () => {
   it('aplica remembered session and revokes it on logout', async () => {
     const payload = userPayload('session@example.com');
     await request(app).post('/api/auth/register').send(payload).expect(201);
+    await User.updateOne({ email: payload.email }, { $set: { emailVerificado: true } });
     const login = await request(app).post('/api/auth/login').send({ ...payload, rememberMe: true }).expect(200);
     const cookie = login.headers['set-cookie'][0].split(';')[0];
     expect(login.headers['set-cookie'][0]).toMatch(/Max-Age=3600/);
@@ -62,6 +63,7 @@ describe('Security and commerce flows', () => {
   it('revokes existing sessions after password reset', async () => {
     const payload = userPayload('reset@example.com');
     await request(app).post('/api/auth/register').send(payload).expect(201);
+    await User.updateOne({ email: payload.email }, { $set: { emailVerificado: true } });
     const oldLogin = await request(app).post('/api/auth/login').send({ email: payload.email, password: payload.password }).expect(200);
     const oldCookie = oldLogin.headers['set-cookie'][0].split(';')[0];
     const token = crypto.randomBytes(32).toString('hex');
@@ -69,7 +71,7 @@ describe('Security and commerce flows', () => {
     user.resetPasswordToken = crypto.createHash('sha256').update(token).digest('hex');
     user.resetPasswordExpires = new Date(Date.now() + 3600000);
     await user.save({ validateBeforeSave: false });
-    const reset = await request(app).post('/api/auth/reset-password').send({ token, password: 'newpassword123', confirmPassword: 'newpassword123' }).expect(200);
+    const reset = await request(app).post('/api/auth/reset-password').send({ token, password: 'NuevaPasswordFicticia123!', confirmPassword: 'NuevaPasswordFicticia123!' }).expect(200);
     expect(reset.headers['set-cookie']).toBeDefined();
     const revoked = await request(app).get('/api/auth/me').set('Cookie', oldCookie).expect(401);
     expect(revoked.body.error.code).toBe('TOKEN_REVOKED');

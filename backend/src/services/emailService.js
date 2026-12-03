@@ -94,7 +94,12 @@ export const sendEmail = async ({ to, subject, text, html }) => {
     }
   } else {
     if (!SMTP_HOST) return { sent: false };
-    await getTransporter().sendMail(message);
+    const result = await getTransporter().sendMail(message);
+    if (!result.accepted?.length || result.rejected?.length) {
+      const error = new Error('El servidor de correo no aceptó al destinatario');
+      error.code = 'SMTP_RECIPIENT_REJECTED';
+      throw error;
+    }
   }
   return { sent: true };
 };
@@ -295,29 +300,63 @@ export const sendNewOrderNotificationEmail = datos => {
 
 /**
  * Correo de verificación de cuenta: el destinatario confirma su correo con un
- * botón que abre la app. `verifyUrl` ya lleva el token firmado. Tras confirmar,
+ * botón que abre la app. `verifyUrl` ya lleva el token aleatorio de un solo uso. Tras confirmar,
  * se envía `sendWelcomeEmail`. El texto NO revela nada del estado de la cuenta.
  */
-export const sendVerificationEmail = ({ to, nombre, verifyUrl }) => sendEmail({
-  to,
-  subject: 'Confirma tu correo en By Jers',
-  text: [
-    `Hola ${nombre},`,
-    '',
-    'Creaste una cuenta en By Jers. Confirma que este correo es tuyo para dar más seguridad a tu cuenta.',
-    '',
-    `Confirma tu correo aquí: ${verifyUrl}`,
-    '',
-    'Este enlace vence en 24 horas. Si no creaste la cuenta, puedes ignorar este mensaje.',
-  ].join('\n'),
-  html: `
-    <p>Hola ${escapeHtml(nombre)},</p>
-    <p>Creaste una cuenta en <strong>By Jers</strong>. Confirma que este correo es tuyo para dar más seguridad a tu cuenta.</p>
-    <p><a href="${escapeHtml(verifyUrl)}" style="display:inline-block;padding:12px 20px;background:#7a2e3a;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">Confirmar mi correo</a></p>
-    <p>Si el botón no funciona, copia este enlace: <a href="${escapeHtml(verifyUrl)}">${escapeHtml(verifyUrl)}</a></p>
-    <p>Este enlace vence en 24 horas. Si no creaste la cuenta, puedes ignorar este mensaje.</p>
-  `,
-});
+export const construirCorreoVerificacion = ({ nombre, verifyUrl }) => {
+  const base = FRONTEND_URL.replace(/\/$/, '');
+  const enlace = escapeHtml(verifyUrl);
+  return {
+    subject: 'Confirma tu correo en By Jers',
+    text: [
+      `Hola ${nombre},`, '',
+      'Tu próximo look empieza aquí. Confirma tu correo para activar tu cuenta de By Jers e iniciar sesión.',
+      '', `Confirmar mi correo: ${verifyUrl}`, '',
+      '1. Confirma tu correo. 2. Inicia sesión. 3. Descubre tu próximo look.',
+      'Este enlace vence en 24 horas y solo puede usarse una vez.',
+      'Si no creaste esta cuenta, ignora este mensaje. No compartas este enlace.',
+      `¿Necesitas ayuda? ${base}/contacto`,
+    ].join('\n'),
+    html: `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Confirma tu correo | By Jers</title></head>
+<body style="margin:0;padding:0;background-color:#faf4ef;color:#241a1a;font-family:Arial,Helvetica,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Solo falta confirmar tu correo para activar tu cuenta. Tu próximo look te espera.</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#faf4ef;"><tr><td align="center" style="padding:24px 12px;">
+    <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e4d6ce;border-radius:20px;overflow:hidden;">
+      <tr><td align="center" style="padding:26px 24px;background-color:#fff9f5;border-bottom:1px solid #e4d6ce;">
+        <p style="margin:0;color:#7a2e3a;font-family:Georgia,serif;font-size:36px;letter-spacing:3px;">BY JERS</p>
+        <p style="margin:8px 0 0;color:#6b5a58;font-size:11px;letter-spacing:2px;">MAQUILLAJE · CUIDADO · TU ESTILO</p>
+      </td></tr>
+      <tr><td><img src="${escapeHtml(base)}/img/email/maquillaje-byjers.jpg" alt="Look de maquillaje de By Jers: sombras luminosas, delineado y labios rosados" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>
+      <tr><td style="padding:32px 28px 16px;">
+        <p style="margin:0 0 12px;color:#7a2e3a;font-size:12px;letter-spacing:2px;font-weight:bold;">TE DAMOS LA BIENVENIDA</p>
+        <h1 style="margin:0 0 20px;font-family:Georgia,serif;font-size:32px;line-height:1.2;font-weight:normal;">Tu próximo look<br>empieza aquí.</h1>
+        <p style="margin:0 0 12px;font-size:16px;line-height:1.6;">Hola, <strong>${escapeHtml(nombre)}</strong>.</p>
+        <p style="margin:0 0 24px;color:#6b5a58;font-size:16px;line-height:1.6;">Solo falta un paso: confirma que este correo es tuyo para activar tu cuenta e iniciar sesión en By Jers.</p>
+        <table role="presentation" cellspacing="0" cellpadding="0"><tr><td align="center" bgcolor="#7a2e3a" style="border-radius:10px;"><a href="${enlace}" style="display:inline-block;border:16px solid #7a2e3a;border-left-width:24px;border-right-width:24px;border-radius:10px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;">Confirmar mi correo</a></td></tr></table>
+        <p style="margin:16px 0 0;color:#6b5a58;font-size:13px;line-height:1.5;">El enlace vence en <strong>24 horas</strong> y solo puede usarse una vez.</p>
+      </td></tr>
+      <tr><td style="padding:12px 28px 24px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#faf4ef;border-radius:12px;"><tr><td style="padding:18px;font-size:14px;line-height:1.9;color:#6b5a58;">
+          <strong style="color:#7a2e3a;">01</strong> &nbsp; Confirma tu correo<br>
+          <strong style="color:#7a2e3a;">02</strong> &nbsp; Inicia sesión en tu cuenta<br>
+          <strong style="color:#7a2e3a;">03</strong> &nbsp; Descubre tu próximo look
+        </td></tr></table>
+        <p style="margin:20px 0 8px;color:#6b5a58;font-size:12px;line-height:1.6;">Si el botón no abre, copia este enlace en tu navegador:</p>
+        <p style="margin:0;font-size:12px;line-height:1.6;word-break:break-all;overflow-wrap:anywhere;"><a href="${enlace}" style="color:#7a2e3a;text-decoration:underline;">${enlace}</a></p>
+      </td></tr>
+      <tr><td style="padding:24px 28px;background-color:#fff9f5;border-top:1px solid #e4d6ce;">
+        <p style="margin:0 0 12px;color:#6b5a58;font-size:12px;line-height:1.6;">Si no creaste esta cuenta, puedes ignorar este mensaje. No compartas el enlace de confirmación.</p>
+        <a href="${escapeHtml(base)}/contacto" style="color:#7a2e3a;font-size:13px;font-weight:bold;text-decoration:underline;">¿Necesitas ayuda? Contacta con By Jers</a>
+      </td></tr>
+    </table>
+    <p style="margin:20px 0 0;font-size:11px;color:#6b5a58;">BY JERS · Belleza a tu manera</p>
+  </td></tr></table>
+</body></html>`,
+  };
+};
+
+export const sendVerificationEmail = datos => sendEmail({ ...construirCorreoVerificacion(datos), to: datos.to });
 
 export const sendWelcomeEmail = ({ to, nombre }) => sendEmail({
   to,

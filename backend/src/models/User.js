@@ -51,7 +51,7 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: false,           // Google/Firebase no necesita contraseña local
-    minlength: [8, 'La contraseña debe tener al menos 8 caracteres'],
+    minlength: [15, 'La contraseña debe tener al menos 15 caracteres'],
     select: false,             // IMPORTANTE: No incluir en queries por seguridad
   },
   nombre: {

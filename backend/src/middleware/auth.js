@@ -68,6 +68,10 @@ export const authenticate = async (req, res, next) => {
       return sendError(res, 401, ErrorCodes.TOKEN_REVOKED, 'La sesión fue revocada. Inicia sesión nuevamente.');
     }
 
+    if (user.emailVerificado !== true) {
+      return sendError(res, 403, ErrorCodes.EMAIL_NOT_VERIFIED, 'Confirma tu correo antes de acceder a tu cuenta.');
+    }
+
     // 5. Adjuntar a request para controllers
     req.user = user;           // Documento completo Mongoose
     req.userId = user._id;     // ObjectId para queries rápidas
@@ -135,7 +139,7 @@ export const optionalAuth = async (req, res, next) => {
       const legacyTokenAllowed = NODE_ENV === 'test';
       if (decoded.ver === undefined && !legacyTokenAllowed) return next();
       const user = await User.findById(decoded.id);
-      if (user && user.activo && (decoded.ver === undefined || decoded.ver === user.tokenVersion)) {
+      if (user && user.activo && user.emailVerificado === true && (decoded.ver === undefined || decoded.ver === user.tokenVersion)) {
         req.user = user;
         req.userId = user._id;
       }

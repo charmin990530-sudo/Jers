@@ -1,3 +1,4 @@
+import { passwordError, PASSWORD_HINT, PASSWORD_MIN_LENGTH } from '../../../shared/utils/password-policy';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,6 +14,8 @@ const nuevaDireccion = (): Direccion => ({ alias: '', nombreCompleto: '', telefo
 
 @Component({ selector: 'app-cuenta', imports: [FormsModule, RouterLink], templateUrl: './cuenta.html', styleUrl: './cuenta.scss' })
 export class Cuenta {
+  readonly passwordMin = PASSWORD_MIN_LENGTH;
+  readonly passwordHint = PASSWORD_HINT;
   readonly api = inject(ApiService);
   private route = inject(ActivatedRoute);
   private destroy = inject(DestroyRef);
@@ -88,8 +91,8 @@ export class Cuenta {
   async cambiarPassword(): Promise<void> {
     if (this.guardando()) return;
     const body = this.password;
-    if (!body.currentPassword || body.newPassword.length < 8 || body.newPassword !== body.confirmPassword) {
-      this.error.set('Revisa tu contraseña actual y que la nueva tenga al menos 8 caracteres y coincida.'); return;
+    if (!body.currentPassword || passwordError(body.newPassword) || body.newPassword !== body.confirmPassword) {
+      this.error.set(passwordError(body.newPassword) || 'Revisa tu contraseña actual y que las contraseñas nuevas coincidan.'); return;
     }
     this.guardando.set(true); this.error.set(null); this.aviso.set(null);
     const response = await this.api.changePassword({ currentPassword: body.currentPassword, newPassword: body.newPassword });

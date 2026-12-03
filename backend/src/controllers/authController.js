@@ -86,6 +86,9 @@ const enviarVerificacion = async user => {
  * @param {String} message - Mensaje para frontend
  */
 const sendTokenResponse = async (user, statusCode, res, message = 'Operación exitosa', rememberMe = false) => {
+  if (user.emailVerificado !== true) {
+    throw new AppError('Confirma tu correo antes de iniciar sesión. Revisa tu bandeja de entrada y spam o solicita otro enlace.', 403, ErrorCodes.EMAIL_NOT_VERIFIED);
+  }
   const expiresIn = user.role === 'admin' ? ADMIN_SESSION_EXPIRES_IN : (rememberMe ? REMEMBER_ME_EXPIRES_IN : SESSION_EXPIRES_IN);
   // Una cookie persistente no alarga la vida de la credencial sin refresh token.
   const sessionMs = Math.min(getDurationMs(expiresIn), 60 * 60 * 1000);
@@ -152,7 +155,7 @@ export const register = asyncHandler(async (req, res, next) => {
   const { nombre, apellido, email, password, telefono, aceptoTerminos, aceptoPrivacidad } = req.body;
 
   // Idéntico en los dos casos, a propósito. Ver la nota de arriba.
-  const MENSAJE = 'Si esa cuenta no existía, la creamos. Ya puedes iniciar sesión con tu correo.';
+  const MENSAJE = 'Revisa tu correo para confirmar la cuenta antes de iniciar sesión. Si ya tenías cuenta, usa tu contraseña habitual o recupera el acceso.';
 
   const existingUser = await User.findOne({ email });
   if (existingUser) {
@@ -204,7 +207,7 @@ export const register = asyncHandler(async (req, res, next) => {
  * Público; no revela cuentas. La respuesta es clara para la página de retorno.
  */
 export const verifyEmail = asyncHandler(async (req, res) => {
-  const enlaceInvalido = () => new AppError('El enlace no es válido o ha vencido. Solicita otro desde Mi perfil.', 400, ErrorCodes.INVALID_VERIFICATION_LINK);
+  const enlaceInvalido = () => new AppError('El enlace no es válido o ha vencido. Solicita otro desde la pantalla de inicio de sesión.', 400, ErrorCodes.INVALID_VERIFICATION_LINK);
   const token = req.query.token;
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) throw enlaceInvalido();
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
@@ -229,7 +232,15 @@ export const verifyEmail = asyncHandler(async (req, res) => {
 });
 
 export const reenviarVerificacion = asyncHandler(async (req, res) => {
-  const user = req.user;
+  // Permite recuperar el enlace sin abrir una sesión ni revelar cuentas a terceros.
+  let user = req.user;
+  if (req.body.email || req.body.password || !user) {
+    const { email, password } = req.body;
+    if (!email || !password) throw new AppError('Escribe tu correo y contraseña para solicitar otro enlace.', 401, ErrorCodes.UNAUTHENTICATED);
+    user = await User.findOne({ email }).select('+password');
+    const coincide = await bcrypt.compare(password, user?.password || await dummyPasswordHash);
+    if (!user || !user.activo || !coincide) throw new AppError('Credenciales inválidas', 401, ErrorCodes.INVALID_CREDENTIALS);
+  }
   if (!user.email) throw new AppError('La cuenta no tiene un correo asociado.', 400, ErrorCodes.VALIDATION_ERROR);
   if (user.emailVerificado) return res.json({ success: true, emailVerificado: true, message: 'Tu correo ya está confirmado.' });
 
@@ -619,5 +630,8 @@ export const resetPassword = asyncHandler(async (req, res, next) => {
   user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
 
+  if (user.emailVerificado !== true) {
+    return res.json({ success: true, verificationRequired: true, message: 'Contraseña actualizada. Confirma tu correo antes de iniciar sesión.' });
+  }
   await sendTokenResponse(user, 200, res, 'Contraseña restablecida correctamente. ¡Bienvenida de vuelta!');
 });
