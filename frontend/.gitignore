@@ -42,6 +42,7 @@ __screenshots__/
 .env
 .env.*
 !.env.example
+*.log
 
 # Estado local de despliegue y herramientas
 .vercel/
@@ -50,4 +51,3 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
-.vercel

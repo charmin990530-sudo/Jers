@@ -279,14 +279,6 @@ export class ApiService {
         return this.abrirSesion('/auth/firebase', { idToken, aceptoTerminos, aceptoPrivacidad });
     }
 
-    solicitarSms(telefono: string, acepta: boolean): Promise<ApiResponse> {
-        return this.request('/auth/sms/request', { method: 'POST', body: { telefono, aceptoTerminos: acepta, aceptoPrivacidad: acepta } });
-    }
-
-    confirmarSms(telefono: string, reto: string, codigo: string, acepta: boolean): Promise<ApiResponse> {
-        return this.abrirSesion('/auth/sms/verify', { telefono, reto, codigo, aceptoTerminos: acepta, aceptoPrivacidad: acepta });
-    }
-
     private async abrirSesion(endpoint: string, body: unknown): Promise<ApiResponse> {
         const respuesta = await this.request(endpoint, { method: 'POST', body });
         if (respuesta.ok) {
