@@ -1,4 +1,4 @@
-:host { display: block; width: 100%; min-width: 0; --story-progress: 0; }
+:host { display: block; width: 100%; min-width: 0; }
 .welcome, .story-scroll, .story-stage { width: 100%; min-width: 0; max-width: 100%; }
 .welcome { --ink: #082e24; --cream: #f7f1df; --muted: #d3d6ca; --gold: #e5d69e; background: var(--ink); color: var(--cream); }
 a { color: inherit; text-decoration: none; }
@@ -50,7 +50,7 @@ h1 em, h2 em { color: var(--gold); font-weight: 350; }
 .chapter-nav button.active > span { width: 58px; background: var(--gold); }
 .story-signature { color: var(--muted); font-size: 6px; letter-spacing: .17em; text-shadow: 0 2px 15px #000; }
 .story-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 2px; background: #ffffff18; z-index: 8; }
-.story-progress > span { display: block; height: 100%; background: var(--gold); transform-origin: left; }
+.story-progress > span { display: block; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left; will-change: transform; }
 
 .brand-loader { position: fixed; z-index: 100; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 25px; background: #082e24; }
 .loader-logo { width: 125px; height: 125px; border-radius: 50%; box-shadow: 0 0 70px #d4c68c12; animation: logo-enter 1s both; }

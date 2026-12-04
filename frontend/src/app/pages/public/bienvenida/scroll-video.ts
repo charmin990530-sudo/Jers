@@ -68,8 +68,14 @@ export class ScrollVideo {
     if (this.disposed || this.failed || document.hidden || this.video.seeking || !Number.isFinite(duration) || duration <= 0) return;
     // Evitar duration exacta: algunos decodificadores la interpretan como fin sin imagen.
     const time = this.target * Math.max(0, duration - 1 / 24);
-    if (Math.abs(this.video.currentTime - time) < 1 / 48) return;
-    try { this.video.currentTime = time; } catch { this.error(); }
+    // Un fotograma completo es el mínimo visible: buscar menos solo gasta CPU.
+    if (Math.abs(this.video.currentTime - time) < 1 / 24) return;
+    try {
+      // Safari puede saltar mucho más rápido entre fotogramas con fastSeek.
+      const media = this.video as HTMLVideoElement & { fastSeek?: (seconds: number) => void };
+      if (typeof media.fastSeek === 'function') media.fastSeek(time);
+      else media.currentTime = time;
+    } catch { this.error(); }
   }
 
   private settle(ready: boolean): void {

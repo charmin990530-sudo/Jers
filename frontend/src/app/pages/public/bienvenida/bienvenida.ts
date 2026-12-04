@@ -13,15 +13,16 @@ export class Bienvenida implements OnDestroy {
   private zone = inject(NgZone);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private film = viewChild.required<ElementRef<HTMLVideoElement>>('film');
+  private progressBar = viewChild<ElementRef<HTMLElement>>('progressBar');
   private video?: ScrollVideo;
   private cleanup?: () => void;
   private disposed = false;
   readonly loading = signal(true);
   readonly loadProgress = signal(0);
-  readonly progress = signal(0);
   readonly reducedMotion = signal(false);
   readonly videoReady = signal(false);
-  readonly chapter = computed(() => Math.min(2, Math.floor(this.progress() * 3)));
+  readonly chapter = signal(0);
+  private progressValue = 0;
   readonly chapters = [
     { label: '01 / LA BIENVENIDA', title: 'Tu universo,', accent: 'a un paso.', description: 'Hay lugares que te hacen sentir tú. Bienvenida a By Jers.' },
     { label: '02 / CRUZA LA PUERTA', title: 'Entra.', accent: 'Inspírate.', description: 'Un espacio para descubrir el color, las texturas y tus próximos favoritos.' },
@@ -44,12 +45,15 @@ export class Bienvenida implements OnDestroy {
 
   private init(): void {
     const section = this.host.nativeElement.querySelector<HTMLElement>('.story-scroll')!;
+    const progressBar = this.progressBar()?.nativeElement;
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     const started = performance.now();
     let frame = 0;
     let reveal: ReturnType<typeof setTimeout> | undefined;
     let activeSource: string | undefined;
-    let scrollDistance = 0;
+    // Solo un cambio real de ancho es un giro. La barra del navegador móvil
+    // cambia la altura al empezar a desplazar: corregir ahí cortaba el gesto.
+    let viewportWidth = innerWidth;
     const unlock = () => {
       if (!this.disposed) this.zone.run(() => { this.loadProgress.set(100); this.loading.set(false); });
     };
@@ -57,20 +61,22 @@ export class Bienvenida implements OnDestroy {
     const watchdog = setTimeout(unlock, 4500);
     const update = () => {
       frame = 0;
+      const width = innerWidth;
       const distance = Math.max(1, section.offsetHeight - innerHeight);
-      if (!media.matches && scrollDistance && Math.abs(distance - scrollDistance) > 1) {
-        // WebKit puede ajustar el scroll antes de emitir resize. Conservar el
-        // avance con el rango anterior evita perderlo al girar el dispositivo.
-        scrollDistance = distance;
+      if (width !== viewportWidth) {
+        // Girar el dispositivo: conservar una sola vez el avance logrado.
+        viewportWidth = width;
         const top = section.getBoundingClientRect().top + scrollY;
-        window.scrollTo({ top: top + this.progress() * distance, behavior: 'instant' });
+        window.scrollTo({ top: top + this.progressValue * distance, behavior: 'instant' });
         schedule(); return;
       }
-      scrollDistance = distance;
       const bounds = section.getBoundingClientRect();
       const p = media.matches ? 1 : Math.min(1, Math.max(0, -bounds.top / distance));
+      this.progressValue = p;
+      if (progressBar) progressBar.style.transform = `scaleX(${p})`;
       this.video?.seek(p);
-      this.zone.run(() => this.progress.set(p));
+      const next = Math.min(2, Math.floor(p * 3));
+      if (next !== this.chapter()) this.zone.run(() => this.chapter.set(next));
     };
     const schedule = () => { if (!frame && !this.disposed) frame = requestAnimationFrame(update); };
     const configure = () => {
@@ -86,7 +92,7 @@ export class Bienvenida implements OnDestroy {
       });
       this.video = instance;
       this.zone.run(() => this.loadProgress.set(35));
-      instance.seek(this.progress());
+      instance.seek(this.progressValue);
       void instance.start(source).then(() => {
         if (this.disposed || this.video !== instance) return;
         this.zone.run(() => this.loadProgress.set(95));

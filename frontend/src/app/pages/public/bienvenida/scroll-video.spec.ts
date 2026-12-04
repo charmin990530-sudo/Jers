@@ -49,6 +49,16 @@ describe('Recorrido de video por scroll', () => {
     expect(writes.length).toBe(2);
   });
 
+  it('usa fastSeek de Safari cuando está disponible', async () => {
+    const fastSeek = jasmine.createSpy('fastSeek');
+    Object.defineProperty(element, 'fastSeek', { value: fastSeek });
+    const started = controller.start('/video/recorrido.mp4');
+    duration = 10; state = 2; emit('loadeddata'); await started;
+    controller.seek(.5);
+    expect(fastSeek).toHaveBeenCalledOnceWith(.5 * (10 - 1 / 24));
+    expect(writes).toEqual([]);
+  });
+
   it('permite retroceder y acota los extremos sin buscar fuera del video', async () => {
     const started = controller.start('/video/recorrido.mp4');
     duration = 10; state = 2; emit('loadeddata'); await started;
