@@ -5,6 +5,7 @@ import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import User from '../models/User.js';
+import { BCRYPT_ROUNDS } from '../config/env.js';
 
 export class AdminAccessError extends Error {}
 const fail = message => { throw new AdminAccessError(message); };
@@ -39,7 +40,7 @@ export async function provisionAdmin({ email, accessFile, origin, rotateExisting
     if (user) {
       const result = await User.updateOne(
         { _id: user._id, role: 'admin', activo: true, password: user.password, tokenVersion: user.tokenVersion },
-        { $set: { password: await bcrypt.hash(password, 12), emailVerificado: true }, $inc: { tokenVersion: 1 }, $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } },
+        { $set: { password: await bcrypt.hash(password, BCRYPT_ROUNDS), emailVerificado: true }, $inc: { tokenVersion: 1 }, $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } },
       );
       if (result.modifiedCount !== 1) fail('La cuenta cambió durante la operación; no se sobrescribió su acceso.');
     } else {

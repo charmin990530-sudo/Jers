@@ -27,14 +27,14 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/index.js';
-import { JWT_SECRET, JWT_ALGORITHM, JWT_ISSUER, JWT_AUDIENCE, JWT_EXPIRES_IN, SESSION_EXPIRES_IN, REMEMBER_ME_EXPIRES_IN, ADMIN_SESSION_EXPIRES_IN, getDurationMs, JWT_COOKIE_NAME, COOKIE_SECURE, COOKIE_SAME_SITE, FRONTEND_URL, EMAIL_ENABLED } from '../config/env.js';
+import { JWT_SECRET, JWT_ALGORITHM, JWT_ISSUER, JWT_AUDIENCE, JWT_EXPIRES_IN, SESSION_EXPIRES_IN, REMEMBER_ME_EXPIRES_IN, ADMIN_SESSION_EXPIRES_IN, getDurationMs, JWT_COOKIE_NAME, COOKIE_SECURE, COOKIE_SAME_SITE, FRONTEND_URL, EMAIL_ENABLED, BCRYPT_ROUNDS } from '../config/env.js';
 import { sendPasswordResetEmail, sendDuplicateRegistrationEmail, sendWelcomeEmail, sendVerificationEmail } from '../services/emailService.js';
 import { verifyFirebaseIdToken } from '../services/firebaseAdmin.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { ErrorCodes } from '../middleware/apiError.js';
 
 // Una cuenta ausente/inactiva debe realizar también una comparación bcrypt.
-const dummyPasswordHash = bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+const dummyPasswordHash = bcrypt.hash(crypto.randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
 
 /**
  * Crea JWT firmado con userId

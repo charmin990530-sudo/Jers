@@ -24,6 +24,7 @@
  */
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { BCRYPT_ROUNDS } from '../config/env.js';
 
 // Subdocumento: Dirección de envío/facturación
 // _id: true genera ObjectId único para cada dirección (útil para editar/eliminar específica)
@@ -121,7 +122,7 @@ userSchema.virtual('nombreCompleto').get(function () {
 // bcrypt rounds=12: equilibrio seguridad/rendimiento (2024 estándar)
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password') || !this.password) return next();
-  this.password = await bcrypt.hash(this.password, 12);
+  this.password = await bcrypt.hash(this.password, BCRYPT_ROUNDS);
   next();
 });
 

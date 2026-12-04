@@ -24,6 +24,10 @@ if (!process.env.NODE_ENV) {
   throw new Error('NODE_ENV debe estar definido explícitamente');
 }
 export const NODE_ENV = process.env.NODE_ENV;
+// bcryptjs es JavaScript puro: en una máquina cargada un hash de coste 12 tarda
+// ~1,7 s. En tests se usa coste 4 para que el suite no dependa de la velocidad
+// del equipo; producción y desarrollo mantienen 12.
+export const BCRYPT_ROUNDS = NODE_ENV === 'test' ? 4 : 12;
 export const SECRETS_FROM_ENV = process.env.SECRETS_FROM_ENV === 'true';
 if (!['development', 'production', 'test'].includes(NODE_ENV)) {
   throw new Error('NODE_ENV debe ser development, production o test');
