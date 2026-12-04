@@ -2,8 +2,7 @@
 /**
  * smoke-test.mjs — criterio de aceptación del refactor.
  *
- * Verifica que la API y, si se indica, el frontend sigan respondiendo igual
- * que en BASELINE.md. No escribe datos salvo que se pidan las pruebas
+ * Verifica los contratos HTTP de la API y, si se indica, del frontend. No escribe datos salvo que se pidan las pruebas
  * autenticadas con SMOKE_EMAIL / SMOKE_PASSWORD (un login crea sesión).
  *
  * Uso:

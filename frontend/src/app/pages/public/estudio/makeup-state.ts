@@ -3,7 +3,7 @@
  * commit 4fd5adcf48640e238401bb2b4dd75c3702be644c (MIT, Copyright 2024 wolfderechter).
  * Category replacement, ordered layers and serialization are retained;
  * validation, undo and challenge evaluation are original By Jers additions.
- * Full notice: /licenses/dollmaker.txt and THIRD_PARTY_NOTICES.md.
+ * Full notice: /licenses/dollmaker.txt and README.md.
  */
 import source from '../../../shared/data/makeup-rules.json';
 

@@ -48,6 +48,7 @@ export class ApiService {
 
     private expirada = false;
     private versionSesion = 0;
+    private mePending?: { version: number; promise: Promise<ApiResponse> };
 
     private apiBaseUrl: string;
 
@@ -299,10 +300,18 @@ export class ApiService {
         return r;
     }
 
-    async getMe(): Promise<ApiResponse> {
-        const versionSesion = this.versionSesion;
+    getMe(): Promise<ApiResponse> {
+        const version = this.versionSesion;
+        if (this.mePending?.version === version) return this.mePending.promise;
+        const promise = this.consultarSesion(version);
+        this.mePending = { version, promise };
+        void promise.finally(() => { if (this.mePending?.promise === promise) this.mePending = undefined; });
+        return promise;
+    }
+
+    private async consultarSesion(version: number): Promise<ApiResponse> {
         const r = await this.request('/auth/me', { requiereCsrf: false });
-        if (r.ok && versionSesion === this.versionSesion) {
+        if (r.ok && version === this.versionSesion) {
             this.expirada = false;
             this.notificarSesion(r.data?.user ?? null);
             void this.refrescarCarrito();
@@ -418,6 +427,7 @@ export class ApiService {
     // -------------------------------------------------------------
     getAdminDashboard(): Promise<ApiResponse> { return this.request('/admin/dashboard', { requiereCsrf: false }); }
     getAdminProducts(params: Record<string, any> = {}): Promise<ApiResponse> { return this.request(this.conQuery('/admin/productos', params), { requiereCsrf: false }); }
+    deleteAdminProduct(id: string): Promise<ApiResponse> { return this.request(`/admin/productos/${encodeURIComponent(id)}`, { method: 'DELETE' }); }
     createAdminProduct(datos: any): Promise<ApiResponse> { return this.request('/admin/productos', { method: 'POST', body: datos }); }
     createAdminCategory(datos: any): Promise<ApiResponse> { return this.request('/admin/categorias', { method: 'POST', body: datos }); }
     updateAdminCategory(id: string, datos: any): Promise<ApiResponse> { return this.request(`/admin/categorias/${encodeURIComponent(id)}`, { method: 'PATCH', body: datos }); }
@@ -437,7 +447,7 @@ export class ApiService {
     // -------------------------------------------------------------
     getUsers(params: Record<string, any> = {}): Promise<ApiResponse> { return this.request(this.conQuery('/users', params), { requiereCsrf: false }); }
     updateUserRole(id: any, role: any): Promise<ApiResponse> { return this.request(`/users/${id}/role`, { method: 'PATCH', body: { role } }); }
-    toggleUserActive(id: any): Promise<ApiResponse> { return this.request(`/users/${id}/toggle-active`, { method: 'PATCH', body: {} }); }
+    toggleUserActive(id: string, activo: boolean): Promise<ApiResponse> { return this.request(`/users/${encodeURIComponent(id)}/toggle-active`, { method: 'PATCH', body: { activo } }); }
     deleteUser(id: any): Promise<ApiResponse> { return this.request(`/users/${id}`, { method: 'DELETE' }); }
 
 }

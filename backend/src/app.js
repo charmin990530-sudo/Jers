@@ -11,7 +11,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import { createClient } from 'redis';
+import { createRequire } from 'node:module';
 import { Sentry } from './instrument.js';
 import { connectDB } from './config/db.js';
 import { validateSecurityEnvironment } from './config/env.js';
@@ -83,6 +83,7 @@ let redisAuthStore = null;
 let redisContactStore = null;
 
 if (REDIS_ENABLED && RATE_LIMIT_STORE === 'redis') {
+  const { createClient } = createRequire(import.meta.url)('redis');
   redisClient = createClient({
     url: REDIS_URL,
     socket: {

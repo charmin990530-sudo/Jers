@@ -87,6 +87,30 @@ export class Admin {
     // se pise con la recarga de la lista.
     readonly borradores = signal<Record<string, BorradorProducto>>({});
     readonly guardandoId = signal<string | null>(null);
+    readonly productoEliminar = signal<ProductoAdmin | null>(null);
+    readonly paginaProductos = signal(1);
+    readonly paginasProductos = signal(0);
+    readonly totalProductos = signal(0);
+    busquedaProductos = '';
+    private consultaProductos = '';
+
+    async buscarProductos(): Promise<void> {
+        this.consultaProductos = this.busquedaProductos.trim();
+        await this.cargarProductos(1);
+    }
+
+    async eliminarProducto(): Promise<void> {
+        const producto = this.productoEliminar();
+        if (!producto?._id || this.guardandoId()) return;
+        this.guardandoId.set(producto._id);
+        const respuesta = await this.api.deleteAdminProduct(producto._id);
+        this.guardandoId.set(null);
+        if (!respuesta.ok) { this.error.set(mensajeError(respuesta, 'No se pudo eliminar el producto.')); return; }
+        this.productoEliminar.set(null);
+        this.borradores.update(borradores => { const copia = { ...borradores }; delete copia[producto._id!]; return copia; });
+        await Promise.all([this.cargarProductos(), this.cargarResumen()]);
+        this.aviso.set(`${producto.nombre ?? 'Producto'} retirado de la tienda. Se conserva en los pedidos y puedes volver a hacerlo visible.`);
+    }
 
     readonly formatearPrecio = formatearPrecio;
     readonly formatearFecha = formatearFecha;
@@ -152,6 +176,8 @@ export class Admin {
 
     async cambiarTab(tab: Tab): Promise<void> {
         this.productoEdicion.set(null);
+        this.productoEliminar.set(null);
+        this.error.set(null);
         this.tab.set(tab);
         this.aviso.set(null);
         if (tab === 'resumen') {
@@ -167,16 +193,19 @@ export class Admin {
         }
     }
 
-    async cargarProductos(): Promise<void> {
+    async cargarProductos(page = this.paginaProductos()): Promise<void> {
         this.cargandoTab.set(true);
         this.error.set(null);
-        const respuesta = await this.api.getAdminProducts({ limit: 50 });
+        const respuesta = await this.api.getAdminProducts({ limit: 20, page, ...(this.consultaProductos ? { search: this.consultaProductos } : {}) });
         if (!respuesta.ok) {
             this.error.set(mensajeError(respuesta, 'No se pudieron cargar los productos.'));
             this.cargandoTab.set(false);
             return;
         }
         this.productos.set(Array.isArray(respuesta.data?.products) ? respuesta.data.products : []);
+        this.paginaProductos.set(respuesta.data?.page ?? page);
+        this.paginasProductos.set(respuesta.data?.pages ?? 0);
+        this.totalProductos.set(respuesta.data?.total ?? 0);
         this.cargandoTab.set(false);
     }
 

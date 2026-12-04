@@ -1,8 +1,14 @@
 :host { display: block; min-width: 0; }
 .busqueda { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }
-input { min-width: 0; width: min(100%, 24rem); padding: .7rem; border: 1px solid currentColor; border-radius: .5rem; background: transparent; color: inherit; }
+input, select { min-width: 0; width: min(100%, 24rem); padding: .7rem; border: 1px solid currentColor; border-radius: .5rem; background: transparent; color: inherit; }
 .tabla-scroll { max-width: 100%; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: .8rem; border-bottom: 1px solid #8884; overflow-wrap: anywhere; min-width: 8rem; }
 small { display: block; opacity: .8; }
 .paginacion { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem; margin-top: 1rem; }
+
+.confirmacion { padding: 1rem; border: 1px solid var(--color-accent, #b48b69); border-radius: .8rem; margin-block: 1rem; }
+.confirmacion .btn { margin: .35rem .5rem .1rem 0; }
+.acciones { min-width: 12rem; }
+.acciones .btn { margin-block: .2rem; font-size: .8rem; }
+.peligro { color: var(--color-danger, #bc4040); }

@@ -24,11 +24,15 @@
  * durante la evaluación de este módulo, con Sentry ya inicializado y por tanto
  * reportado.
  */
-import * as Sentry from '@sentry/node';
+import { createRequire } from 'node:module';
 import { SENTRY_DSN, NODE_ENV } from './config/env.js';
 import { sanitizeTelemetryEvent } from './utils/privacy.js';
 
-if (SENTRY_DSN && NODE_ENV === 'production') {
+// Carga síncrona solo si se utiliza: conserva la instrumentación antes de
+// importar Express sin pagar el arranque de Sentry cuando está desactivado.
+const Sentry = SENTRY_DSN && NODE_ENV === 'production' ? createRequire(import.meta.url)('@sentry/node') : null;
+
+if (Sentry) {
   try {
     Sentry.init({
       dsn: SENTRY_DSN,

@@ -4,16 +4,16 @@
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 7px; }
-.story-scroll { height: 290vh; height: 290svh; position: relative; background: #021b16; }
+.story-scroll { height: 190vh; height: 190svh; position: relative; background: #021b16; }
 .story-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; background: #082e24; }
 
-/* Travelling a pantalla completa; el scroll decide el tiempo del video pausado. */
-.film-world, .film-window, .film-poster, .film-poster img, .film-video, .film-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Travelling a pantalla completa; el scroll decide el avance de los fotogramas. */
+.film-world, .film-window, .film-poster, .film-poster img, .film-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .film-world { z-index: 0; pointer-events: none; }
 .film-window { margin: 0; border: 0; border-radius: 0; overflow: hidden; }
-.film-poster img, .film-video { object-fit: cover; }
-.film-video, .film-canvas { opacity: 0; transition: opacity .4s; }
-.film-video.ready, .film-canvas.ready { opacity: 1; }
+.film-poster img { object-fit: cover; }
+.film-canvas { opacity: 0; transition: opacity .4s; }
+.film-canvas.ready { opacity: 1; }
 .film-canvas { display: block; }
 .film-world::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, #031a15c9, #031a1552 55%, #031a150d), linear-gradient(0deg, #021b16c9, transparent 65%); }
 .story-brand { position: absolute; z-index: 6; top: clamp(22px, 3.8vh, 40px); left: clamp(24px, 5vw, 80px); display: flex; align-items: center; gap: 12px; }
@@ -71,7 +71,7 @@ h1 em, h2 em { color: var(--gold); font-weight: 350; }
 
 @media (max-width: 900px) {
   .film-edition { display: none; }
-  .story-scroll { height: 245vh; height: 245svh; }
+  .story-scroll { height: 175vh; height: 175svh; }
   .story-copy { width: min(620px, 72%); }
   h1, .chapter-copy h2 { font-size: clamp(48px, 8vw, 76px); }
   .story-signature { display: none; }
@@ -114,5 +114,5 @@ h1 em, h2 em { color: var(--gold); font-weight: 350; }
 @media (prefers-reduced-motion: reduce) {
   .story-scroll { height: 100vh; height: 100svh; }.chapter-copy { transition: none; }
   .loader-logo, .loader-word span, .loader-orbit, .scroll-line::after { animation: none; }
-  .enter-store, .film-video { transition: none; }
+  .enter-store { transition: none; }
 }

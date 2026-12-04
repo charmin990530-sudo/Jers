@@ -53,7 +53,7 @@ export class Auth {
 
     ngOnInit(): void {
         this.aplicarModo();
-        void this.firebase.preparar();
+        if (this.modo() === 'login' || this.modo() === 'registro') void this.firebase.preparar();
     }
 
     /** El modo sale de la ruta, asi que la misma pantalla sirve para las cuatro. */

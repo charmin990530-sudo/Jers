@@ -1,10 +1,14 @@
 import { afterNextRender, Component, computed, ElementRef, inject, NgZone, OnDestroy, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ScrollFrames } from './scroll-frames';
-import { ScrollVideo } from './scroll-video';
 import { ThemeToggle } from '../../../shared/components/theme-toggle/theme-toggle';
 
-const MOBILE_FRAMES = Array.from({ length: 60 }, (_, index) => `/frames/mobile/f${String(index + 1).padStart(3, '0')}.webp`);
+const sheets = (format: string) => Array.from({ length: 16 }, (_, i) => `/frames/${format}-v2/sheet-${String(i + 1).padStart(2, '0')}.webp`);
+
+export function followScroll(current: number, target: number, elapsed: number): number {
+  if (Math.abs(target - current) < .001) return target;
+  return current + (target - current) * (1 - Math.exp(-Math.min(64, Math.max(0, elapsed)) / 65));
+}
 
 @Component({
   selector: 'app-bienvenida',
@@ -15,17 +19,14 @@ const MOBILE_FRAMES = Array.from({ length: 60 }, (_, index) => `/frames/mobile/f
 export class Bienvenida implements OnDestroy {
   private zone = inject(NgZone);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private film = viewChild.required<ElementRef<HTMLVideoElement>>('film');
   private frameCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('frameCanvas');
   private progressBar = viewChild<ElementRef<HTMLElement>>('progressBar');
-  private video?: ScrollVideo;
   private frames?: ScrollFrames;
   private cleanup?: () => void;
   private disposed = false;
   readonly loading = signal(true);
   readonly loadProgress = signal(0);
   readonly reducedMotion = signal(false);
-  readonly videoReady = signal(false);
   readonly framesReady = signal(false);
   readonly chapter = signal(0);
   private progressValue = 0;
@@ -43,117 +44,83 @@ export class Bienvenida implements OnDestroy {
   goToChapter(index: number): void {
     const section = this.host.nativeElement.querySelector<HTMLElement>('.story-scroll');
     if (!section) return;
-    const distance = section.offsetHeight - innerHeight;
+    const distance = section.offsetHeight - (section.querySelector<HTMLElement>('.story-stage')?.offsetHeight ?? innerHeight);
     window.scrollTo({ top: section.getBoundingClientRect().top + scrollY + distance * index / 2, behavior: this.reducedMotion() ? 'instant' : 'smooth' });
   }
 
-  ngOnDestroy(): void { this.disposed = true; this.cleanup?.(); this.video?.dispose(); this.frames?.dispose(); }
+  ngOnDestroy(): void { this.disposed = true; this.cleanup?.(); this.frames?.dispose(); }
 
   private init(): void {
     const section = this.host.nativeElement.querySelector<HTMLElement>('.story-scroll')!;
     const progressBar = this.progressBar()?.nativeElement;
     const media = matchMedia('(prefers-reduced-motion: reduce)');
-    const started = performance.now();
     let frame = 0;
-    let reveal: ReturnType<typeof setTimeout> | undefined;
-    let activeSource: string | undefined;
-    // Solo un cambio real de ancho es un giro. La barra del navegador móvil
-    // cambia la altura al empezar a desplazar: corregir ahí cortaba el gesto.
+    let lastTime = 0;
+    let format = '';
     let viewportWidth = innerWidth;
-    // La altura del escenario se queda en `100svh`: la barra de Safari puede
-    // ocultarse a mitad del gesto, pero el recorrido no debe cambiar de tamaño.
     let sectionTop = 0;
     let distance = 1;
     const measure = () => {
-      const stage = section.querySelector<HTMLElement>('.story-stage');
       sectionTop = section.getBoundingClientRect().top + scrollY;
-      distance = Math.max(1, section.offsetHeight - (stage?.offsetHeight ?? innerHeight));
+      distance = Math.max(1, section.offsetHeight - section.querySelector<HTMLElement>('.story-stage')!.offsetHeight);
     };
     measure();
     const unlock = () => {
       if (!this.disposed) this.zone.run(() => { this.loadProgress.set(100); this.loading.set(false); });
     };
-    // Nunca se bloquea el scroll del documento ni el acceso directo al catálogo.
-    const watchdog = setTimeout(unlock, 4500);
-    const update = () => {
+    const update = (now: number) => {
       frame = 0;
-      const width = innerWidth;
-      if (width !== viewportWidth) {
-        // Girar el dispositivo: conservar una sola vez el avance logrado.
-        viewportWidth = width;
-        measure();
-        window.scrollTo({ top: sectionTop + this.progressValue * distance, behavior: 'instant' });
-        configure();
-        schedule(); return;
-      }
-      const p = media.matches ? 1 : Math.min(1, Math.max(0, (scrollY - sectionTop) / distance));
+      const target = media.matches ? 1 : Math.min(1, Math.max(0, (scrollY - sectionTop) / distance));
+      const p = media.matches ? 1 : followScroll(this.progressValue, target, lastTime ? now - lastTime : 16);
+      lastTime = now;
       this.progressValue = p;
       if (progressBar) progressBar.style.transform = `scaleX(${p})`;
       this.frames?.seek(p);
-      this.video?.seek(p);
       const next = Math.min(2, Math.floor(p * 3));
       if (next !== this.chapter()) this.zone.run(() => this.chapter.set(next));
+      if (p !== target) schedule();
+      else lastTime = 0;
     };
     const schedule = () => { if (!frame && !this.disposed) frame = requestAnimationFrame(update); };
     const configure = () => {
-      // En teléfonos el video se pausa al buscar fotogramas: usar imágenes
-      // ya decodificadas elimina esa espera y deja el scroll continuo.
-      const framesMode = !media.matches && innerHeight > innerWidth && innerWidth <= 600;
-      if (framesMode) {
-        if (this.frames) { schedule(); return; }
-        activeSource = '';
-        this.video?.dispose();
-        this.video = undefined;
-        this.zone.run(() => { this.reducedMotion.set(false); this.videoReady.set(false); this.framesReady.set(false); });
-        const instance = new ScrollFrames(this.frameCanvas().nativeElement, ready => {
-          if (!this.disposed && this.frames === instance) this.zone.run(() => this.framesReady.set(ready));
-        });
-        this.frames = instance;
-        this.zone.run(() => this.loadProgress.set(35));
-        instance.seek(this.progressValue);
-        void instance.start(MOBILE_FRAMES).then(() => {
-          if (this.disposed || this.frames !== instance) return;
-          this.zone.run(() => this.loadProgress.set(95));
-          reveal = setTimeout(() => { clearTimeout(watchdog); unlock(); schedule(); }, Math.max(0, 800 - (performance.now() - started)));
-        });
-        schedule();
-        return;
-      }
-      this.frames?.dispose();
-      this.frames = undefined;
-      this.zone.run(() => this.framesReady.set(false));
-      const source = media.matches ? '' : innerHeight > innerWidth ? '/video/jers-store-entry-tablet-v1.mp4' : '/video/jers-store-entry-v1.mp4';
-      if (!media.matches && source === activeSource && this.video) { schedule(); return; }
-      activeSource = source;
-      this.video?.dispose();
-      this.video = undefined;
-      this.zone.run(() => { this.reducedMotion.set(media.matches); this.videoReady.set(false); });
-      if (media.matches) { clearTimeout(watchdog); unlock(); schedule(); return; }
-      const instance = new ScrollVideo(this.film().nativeElement, ready => {
-        if (!this.disposed && this.video === instance) this.zone.run(() => this.videoReady.set(ready));
+      const nextFormat = media.matches ? 'still' : innerHeight > innerWidth ? innerWidth <= 600 ? 'mobile' : 'tablet' : 'desktop';
+      if (format === nextFormat) return;
+      format = nextFormat;
+      this.frames?.dispose(); this.frames = undefined;
+      this.zone.run(() => { this.reducedMotion.set(media.matches); this.framesReady.set(false); });
+      if (media.matches) { unlock(); schedule(); return; }
+      const instance = new ScrollFrames(this.frameCanvas().nativeElement, ready => {
+        if (!this.disposed && this.frames === instance) this.zone.run(() => this.framesReady.set(ready));
       });
-      this.video = instance;
-      this.zone.run(() => this.loadProgress.set(35));
+      this.frames = instance;
+      void instance.start(sheets(format)).then(() => {
+        if (this.disposed || this.frames !== instance) return;
+        unlock(); schedule();
+      });
       instance.seek(this.progressValue);
-      void instance.start(source).then(() => {
-        if (this.disposed || this.video !== instance) return;
-        this.zone.run(() => this.loadProgress.set(95));
-        reveal = setTimeout(() => { clearTimeout(watchdog); unlock(); schedule(); }, Math.max(0, 800 - (performance.now() - started)));
-      });
-      schedule();
     };
     const resize = () => {
-      measure(); configure(); schedule();
+      // La barra de Safari solo cambia la altura: nunca corregir el scroll ahí.
+      const rotated = viewportWidth !== innerWidth;
+      const insideStory = scrollY >= sectionTop && scrollY <= sectionTop + distance;
+      viewportWidth = innerWidth;
+      measure();
+      if (rotated) {
+        if (insideStory) window.scrollTo({ top: sectionTop + this.progressValue * distance, behavior: 'instant' });
+        configure();
+      }
+      schedule();
     };
+    const motionChange = () => { configure(); measure(); schedule(); };
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', resize, { passive: true });
-    media.addEventListener('change', configure);
+    media.addEventListener('change', motionChange);
     void document.fonts?.ready.then(() => { if (!this.disposed) { measure(); schedule(); } });
     this.cleanup = () => {
-      clearTimeout(watchdog); clearTimeout(reveal); cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule); window.removeEventListener('resize', resize);
-      media.removeEventListener('change', configure);
+      media.removeEventListener('change', motionChange);
     };
-    configure();
+    configure(); schedule();
   }
 }

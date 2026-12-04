@@ -7,12 +7,25 @@ describe('Edición de productos en el panel', () => {
     let api: jasmine.SpyObj<ApiService>;
 
     beforeEach(() => {
-        api = jasmine.createSpyObj('ApiService', ['getAdminDashboard', 'getAdminProducts', 'getAdminOrders', 'updateAdminProduct']);
+        api = jasmine.createSpyObj('ApiService', ['getAdminDashboard', 'getAdminProducts', 'getAdminOrders', 'updateAdminProduct', 'deleteAdminProduct']);
         TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }] });
         admin = TestBed.runInInjectionContext(() => new Admin());
     });
 
     const producto = { _id: 'p1', nombre: 'Labial Mate', precio: 29000, stock: 4, activo: true };
+
+    it('elimina solo el producto confirmado y refresca el panel', async () => {
+        api.deleteAdminProduct.and.resolveTo({ ok: true, msg: '', data: {} });
+        api.getAdminProducts.and.resolveTo({ ok: true, msg: '', data: { products: [] } });
+        api.getAdminDashboard.and.resolveTo({ ok: true, msg: '', data: { stats: {} } });
+        await admin.eliminarProducto();
+        expect(api.deleteAdminProduct).not.toHaveBeenCalled();
+        admin.productoEliminar.set(producto);
+        await admin.eliminarProducto();
+        expect(api.deleteAdminProduct).toHaveBeenCalledOnceWith('p1');
+        expect(admin.productoEliminar()).toBeNull();
+        expect(admin.aviso()).toContain('retirado');
+    });
 
     it('recarga los ingresos al volver al resumen después de una conciliación', async () => {
         admin.tab.set('pedidos');

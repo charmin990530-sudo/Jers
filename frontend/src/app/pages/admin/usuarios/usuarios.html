@@ -3,8 +3,21 @@
   <form class="busqueda" (ngSubmit)="buscar()">
     <label for="buscar-usuarios">Buscar por nombre o correo</label>
     <input id="buscar-usuarios" name="busqueda" type="search" maxlength="100" [(ngModel)]="busqueda" />
+    <label for="filtro-rol">Perfil</label><select id="filtro-rol" name="rol" [(ngModel)]="filtroRol"><option value="">Todos</option><option value="user">Clientes</option><option value="admin">Administradores</option></select>
+    <label for="filtro-activo">Estado</label><select id="filtro-activo" name="activo" [(ngModel)]="filtroActivo"><option value="">Todos</option><option value="true">Activos</option><option value="false">Inactivos</option></select>
     <button class="btn" type="submit" [disabled]="cargando()">Buscar</button>
   </form>
+  @if (aviso()) { <p role="status">{{ aviso() }}</p> }
+  @if (pendiente(); as cambio) {
+    <div class="confirmacion" role="group" aria-label="Confirmar cambio de cuenta">
+      <p><strong>{{ cambio.usuario.nombre }} · {{ cambio.usuario.email }}</strong></p>
+      @if (cambio.accion === 'eliminar') { <p>¿Eliminar su acceso? La cuenta quedará inactiva y se cerrarán sus sesiones. Sus pedidos se conservarán.</p> }
+      @else if (cambio.accion === 'activar') { <p>¿Reactivar esta cuenta?</p> }
+      @else { <p>¿Cambiar el perfil a {{ cambio.accion === 'admin' ? 'administrador' : 'cliente' }}? Se cerrarán sus sesiones. Un administrador puede gestionar productos, pedidos y otras cuentas.</p> }
+      <button class="btn" type="button" (click)="confirmar()" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Confirmar cambio' }}</button>
+      <button class="btn" type="button" (click)="pendiente.set(null)" [disabled]="guardando()">Cancelar</button>
+    </div>
+  }
   @if (error()) {
     <p role="alert">{{ error() }}</p>
     <button class="btn" type="button" (click)="cargar()" [disabled]="cargando()">Reintentar</button>
@@ -14,7 +27,7 @@
     <p role="status">{{ total() }} {{ total() === 1 ? 'persona registrada' : 'personas registradas' }}</p>
     <div class="tabla-scroll" tabindex="0" role="region" aria-label="Lista de personas registradas">
       <table>
-        <thead><tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Celular</th><th scope="col">Perfil</th><th scope="col">Estado</th><th scope="col">Registro</th></tr></thead>
+        <thead><tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Celular</th><th scope="col">Perfil</th><th scope="col">Estado</th><th scope="col">Registro</th><th scope="col">Acciones</th></tr></thead>
         <tbody>
           @for (usuario of usuarios(); track usuario._id) {
             <tr>
@@ -24,8 +37,16 @@
               <td>{{ usuario.role === 'admin' ? 'Administrador' : 'Cliente' }}</td>
               <td>{{ usuario.activo ? 'Activo' : 'Inactivo' }}</td>
               <td>{{ formatearFecha(usuario.createdAt) }}</td>
+              <td class="acciones">
+                @if (esPropia(usuario)) { <small>Tu cuenta · protegida</small> }
+                @else {
+                  <button class="btn" type="button" [disabled]="guardando()" (click)="preparar(usuario, usuario.role === 'admin' ? 'user' : 'admin')">{{ usuario.role === 'admin' ? 'Hacer cliente' : 'Hacer administrador' }}</button>
+                  @if (usuario.activo) { <button class="btn peligro" type="button" [disabled]="guardando()" (click)="preparar(usuario, 'eliminar')">Eliminar acceso</button> }
+                  @else { <button class="btn" type="button" [disabled]="guardando()" (click)="preparar(usuario, 'activar')">Reactivar</button> }
+                }
+              </td>
             </tr>
-          } @empty { <tr><td colspan="6">No hay personas que coincidan con la búsqueda.</td></tr> }
+          } @empty { <tr><td colspan="7">No hay personas que coincidan con la búsqueda.</td></tr> }
         </tbody>
       </table>
     </div>

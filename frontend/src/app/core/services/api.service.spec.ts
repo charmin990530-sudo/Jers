@@ -23,6 +23,15 @@ describe('Contrato HTTP de Angular', () => {
     await api.updateProfile({nombre:'Ficticio'});expect(feedback.success).toHaveBeenCalledWith('Los cambios se guardaron');
   });
 
+  it('comparte una consulta de sesión entre menú y guard sin duplicar peticiones', async () => {
+    let resolve!: (value: Response) => void;
+    fetchMock.and.returnValue(new Promise<Response>(done => { resolve = done; }));
+    const first = api.getMe(); const second = api.getMe();
+    expect(first).toBe(second); expect(fetchMock).toHaveBeenCalledTimes(1);
+    resolve(new Response(JSON.stringify({ user: null }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    await first;
+  });
+
   it('interrumpe una conexión que no responde y permite volver a intentarlo', fakeAsync(() => {
     fetchMock.and.callFake((_url: string, options: RequestInit) => new Promise((_resolve, reject) => {
       options.signal?.addEventListener('abort', () => reject(new DOMException('Abortado', 'AbortError')));

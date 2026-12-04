@@ -433,3 +433,8 @@ tbody tr:last-child td {
     align-items: flex-start;
   }
 }
+
+.acciones-panel { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }
+.acciones-panel input { width: min(100%, 20rem); }
+.confirmacion { margin-block: 1rem; padding: 1rem; }
+.confirmacion .btn { margin: .25rem .5rem .25rem 0; }

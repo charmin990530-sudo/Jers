@@ -43,6 +43,11 @@
     @if (tab() === 'usuarios') { <app-admin-usuarios /> }
 
     @if (tab() === 'resumen') {
+      <div class="acciones-panel">
+        <button class="btn" type="button" (click)="cambiarTab('gestion')">Agregar producto</button>
+        <button class="btn secundario" type="button" (click)="cambiarTab('productos')">Editar o eliminar productos</button>
+        <button class="btn secundario" type="button" (click)="cambiarTab('usuarios')">Gestionar usuarios y roles</button>
+      </div>
       @if (cargando()) {
         <p class="vacio">Cargando resumen…</p>
       } @else if (estadisticas(); as stats) {
@@ -122,6 +127,19 @@
     }
 
     @if (tab() === 'productos') {
+      <form class="acciones-panel" (ngSubmit)="buscarProductos()">
+        <label for="buscar-productos">Buscar productos</label>
+        <input class="input-admin" id="buscar-productos" name="productos" type="search" maxlength="100" [(ngModel)]="busquedaProductos" />
+        <button class="btn secundario" type="submit" [disabled]="cargandoTab()">Buscar</button>
+        <button class="btn" type="button" (click)="cambiarTab('gestion')">Agregar producto</button>
+      </form>
+      @if (productoEliminar(); as producto) {
+        <div class="bloque confirmacion" role="group" aria-label="Confirmar eliminación del producto">
+          <p>¿Eliminar <strong>{{ producto.nombre }}</strong> de la tienda? Se conservará en los pedidos anteriores y podrás volver a marcarlo como visible.</p>
+          <button class="btn" type="button" (click)="eliminarProducto()" [disabled]="!!guardandoId()">Confirmar eliminación</button>
+          <button class="btn secundario" type="button" (click)="productoEliminar.set(null)" [disabled]="!!guardandoId()">Cancelar</button>
+        </div>
+      }
       @if (cargandoTab()) {
         <p class="vacio">Cargando productos…</p>
       } @else if (productos().length === 0) {
@@ -194,7 +212,8 @@
                     </label>
                   </td>
                   <td>
-                    <button class="btn chico secundario" type="button" (click)="editarProducto(producto)">Editar ficha</button>
+                    <button class="btn chico secundario" type="button" [disabled]="!!guardandoId()" (click)="editarProducto(producto)">Editar ficha</button>
+                    <button class="btn chico secundario" type="button" [disabled]="!!guardandoId() || producto.activo === false" (click)="productoEliminar.set(producto)">Eliminar</button>
                     <button
                       class="btn chico"
                       type="button"
@@ -212,6 +231,13 @@
       }
     }
 
+    @if (tab() === 'productos' && paginasProductos() > 1) {
+      <nav class="acciones-panel" aria-label="Páginas de productos">
+        <button class="btn secundario" type="button" [disabled]="cargandoTab() || paginaProductos() <= 1" (click)="cargarProductos(paginaProductos() - 1)">Anterior</button>
+        <span>Página {{ paginaProductos() }} de {{ paginasProductos() }} · {{ totalProductos() }} productos</span>
+        <button class="btn secundario" type="button" [disabled]="cargandoTab() || paginaProductos() >= paginasProductos()" (click)="cargarProductos(paginaProductos() + 1)">Siguiente</button>
+      </nav>
+    }
     @if (tab() === 'pedidos') {
       @if (cargandoTab()) {
         <p class="vacio">Cargando pedidos…</p>
