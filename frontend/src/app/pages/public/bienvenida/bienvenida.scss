@@ -4,7 +4,7 @@
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 7px; }
-.story-scroll { height: 440svh; position: relative; }
+.story-scroll { height: 290svh; position: relative; }
 .story-stage { position: sticky; top: 0; height: 100svh; height: var(--viewport-height, 100dvh); overflow: hidden; isolation: isolate; background: #082e24; }
 
 /* Travelling a pantalla completa; el scroll decide el tiempo del video pausado. */
@@ -68,7 +68,7 @@ h1 em, h2 em { color: var(--gold); font-weight: 350; }
 @keyframes cue { from { transform: translateY(-16px); } to { transform: translateY(40px); } }
 
 @media (max-width: 900px) {
-  .story-scroll { height: 370svh; }
+  .story-scroll { height: 245svh; }
   .story-copy { width: min(620px, 72%); }
   h1, .chapter-copy h2 { font-size: clamp(48px, 8vw, 76px); }
   .story-signature { display: none; }
