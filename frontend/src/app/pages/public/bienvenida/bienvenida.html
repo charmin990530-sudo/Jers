@@ -20,6 +20,7 @@
             <img [src]="reducedMotion() ? '/img/boutique/jers-interior-v1.webp' : '/img/boutique/jers-exterior-v1.webp'" alt="Boutique JERS en 3D: fachada verde, piedra marfil y un interior de maquillaje y cuidado capilar iluminado en tonos cálidos" fetchpriority="high" />
           </picture>
           <video #film class="film-video" [class.ready]="videoReady()" muted playsinline preload="none" disablePictureInPicture aria-hidden="true" tabindex="-1"></video>
+          <canvas #frameCanvas class="film-canvas" [class.ready]="framesReady()" aria-hidden="true"></canvas>
         </figure>
       </div>
 
