@@ -72,7 +72,7 @@ app-root.liquid-ui .nav > a:focus-visible, app-root.liquid-ui button:focus-visib
 @supports not (backdrop-filter: blur(1px)) {
   app-root.liquid-ui .topbar, app-root.liquid-ui :is(.auth-card, .card, .pedido, .resumen) { background: #fffaf5; }
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   app-root.liquid-ui .topbar { width: calc(100% - 24px); top: 10px; margin-top: 10px; padding: 10px 16px; min-height: 64px; border-radius: 25px; }
   app-root.liquid-ui .nav { border-radius: 0 0 28px 28px; padding-top: 90px; }
   app-root.liquid-ui .nav > a { padding: 17px; font-size: 1rem; }

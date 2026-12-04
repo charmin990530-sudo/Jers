@@ -19,7 +19,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-
 .story-brand img { width: 48px; height: 48px; border-radius: 50%; }
 .story-brand > span { font-family: var(--font-display); font-size: 25px; line-height: 1.2; text-shadow: 0 2px 18px #0006; }
 .story-brand small { display: block; font-family: var(--font-body); font-size: 6px; letter-spacing: .18em; margin-top: 4px; color: var(--muted); }
-.film-edition { position: absolute; z-index: 6; right: clamp(24px, 5vw, 80px); top: 49px; color: var(--cream); font-size: 8px; letter-spacing: .22em; text-shadow: 0 2px 15px #000; }
+.story-tools { position: absolute; z-index: 6; top: clamp(22px, 3.8vh, 40px); right: clamp(24px, 5vw, 80px); display: flex; align-items: center; gap: 24px; }
+.film-edition { color: var(--cream); font-size: 8px; letter-spacing: .22em; text-shadow: 0 2px 15px #000; }
 .story-layout { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .story-copy { position: absolute; left: clamp(24px, 6.5vw, 105px); bottom: clamp(125px, 16vh, 190px); width: min(650px, 52%); pointer-events: auto; }
 .chapter-label { display: flex; align-items: center; gap: 12px; margin-bottom: 25px; color: var(--gold); font-size: 9px; letter-spacing: .22em; text-shadow: 0 2px 14px #0008; }
@@ -68,12 +69,14 @@ h1 em, h2 em { color: var(--gold); font-weight: 350; }
 @keyframes cue { from { transform: translateY(-16px); } to { transform: translateY(40px); } }
 
 @media (max-width: 900px) {
+  .film-edition { display: none; }
   .story-scroll { height: 245svh; }
   .story-copy { width: min(620px, 72%); }
   h1, .chapter-copy h2 { font-size: clamp(48px, 8vw, 76px); }
   .story-signature { display: none; }
 }
 @media (max-width: 600px) {
+  .story-tools { top: max(20px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right)); }
   .story-brand { left: max(24px, env(safe-area-inset-left)); top: max(23px, env(safe-area-inset-top)); gap: 9px; }
   .story-brand img { width: 38px; height: 38px; }.story-brand > span { font-size: 22px; }.story-brand small { font-size: 5px; }
   .film-edition { top: 91px; left: 26px; right: auto; font-size: 6px; letter-spacing: .18em; }

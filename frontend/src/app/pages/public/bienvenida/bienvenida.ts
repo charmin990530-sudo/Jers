@@ -1,10 +1,11 @@
 import { afterNextRender, Component, computed, ElementRef, inject, NgZone, OnDestroy, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ScrollVideo } from './scroll-video';
+import { ThemeToggle } from '../../../shared/components/theme-toggle/theme-toggle';
 
 @Component({
   selector: 'app-bienvenida',
-  imports: [RouterLink],
+  imports: [RouterLink, ThemeToggle],
   templateUrl: './bienvenida.html',
   styleUrl: './bienvenida.scss',
 })

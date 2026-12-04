@@ -3,11 +3,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ApiService } from './core/services/api.service';
 import { syncViewportSize } from './shared/utils/viewport-size';
+import { ThemeToggle } from './shared/components/theme-toggle/theme-toggle';
 
 @Component({
   selector: 'app-root',
   host: { class: 'liquid-ui' },
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeToggle],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

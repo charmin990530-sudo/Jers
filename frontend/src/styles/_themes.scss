@@ -1,20 +1,107 @@
-[data-theme='dark'] {
-  --bg: #141011;
-  --bg-elev: #1d1719;
-  --surface: #241c1f;
-  --glass: rgba(36, 28, 31, 0.66);
-  --text: #f7efea;
-  --text-muted: #c4b3ae;
-  --line: #3b2e31;
-  --accent: #e8a9a0;
-  --accent-soft: #d08c93;
-  --accent-contrast: #241a1a;
-  --gold: #e3c39f;
-  --success: #7bd8b0;
-  --danger: #ffb4ab;
-  --warning: #ffd28a;
+:root { color-scheme: light; }
 
+// Mayor especificidad que la paleta de cristal de _liquid.scss.
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #17131b;
+  --bg-elev: #211b27;
+  --surface: #2a2330;
+  --glass: #2a2330ed;
+  --text: #f7eef2;
+  --text-muted: #c7b7c3;
+  --line: #584856;
+  --accent: #efb4c6;
+  --accent-soft: #d49aac;
+  --accent-contrast: #281724;
+  --gold: #e1c391;
+  --success: #8ad9ba;
+  --danger: #ffb4aa;
+  --warning: #efcf95;
+  --field-line: #816c80;
+  --night-panel: linear-gradient(135deg, #332a38f2, #241e2bef);
+  --night-glint: inset 0 1px 0 #eacbe914;
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.38);
   --shadow-lg: 0 30px 70px rgba(0, 0, 0, 0.45);
+
+  app-root.liquid-ui {
+    .topbar {
+      background: linear-gradient(125deg, #332a38f5, #211b27ed);
+      border-color: var(--line);
+      box-shadow: var(--night-glint), var(--shadow-md);
+    }
+    :is(.card, .categoria-card, .auth-card, .resumen, .pedido, .stat, .bloque, .vacio, .testimonios-grid blockquote, .oferta, .panel, .hero-firma, .marca-chip, .cta-final) {
+      background: var(--night-panel); border-color: var(--line);
+      box-shadow: var(--night-glint), var(--shadow-sm);
+    }
+    :is(.card, .card.depth-card, .oferta):hover { box-shadow: var(--night-glint), var(--shadow-md); }
+    :is(.btn, .cardbtn, .auth-tabs button.activo, .tabs a.activo, .login-link, .carrusel-controles button, .marca-control) {
+      background: #3b2e40; border-color: var(--field-line); color: var(--text);
+      box-shadow: var(--night-glint), var(--shadow-sm);
+    }
+    :is(.btn, .cardbtn, .carrusel-controles button, .marca-control):hover:not(:disabled) {
+      background: #4b3951; border-color: var(--accent); color: var(--text);
+    }
+    :is(.btn.primario, .hero-motion .btn.primario) {
+      background: linear-gradient(120deg, #edb0c3, #d99bb4);
+      color: var(--accent-contrast); border-color: #efbdcd;
+    }
+    :is(.btn.primario, .hero-motion .btn.primario):hover:not(:disabled) {
+      background: #f4c9d7; color: var(--accent-contrast);
+    }
+    :is(input, textarea, select) { background: var(--bg-elev); border-color: var(--field-line); color: var(--text); }
+    :is(input, textarea)::placeholder { color: #bda9b9; opacity: 1; }
+    input { accent-color: var(--accent); }
+    select option { background: var(--bg-elev); color: var(--text); }
+    :is(.cuenta-menu, .nav.abierto) { background: #251f2bf7; border-color: var(--line); box-shadow: var(--night-glint), var(--shadow-lg); }
+    .nav > a.activo { background: #48334b; color: var(--text); box-shadow: var(--night-glint); }
+    .footer { background: #1c1821; border-color: var(--line); }
+    .footer-bottom { border-color: var(--line); }
+    .promo-banner { background: var(--bg-elev); border-color: var(--line); }
+    .glass { border-color: var(--line); }
+    .hero-motion .eyebrow, .hero-motion .hero-datos dt, .hero-edicion { color: var(--text-muted); }
+    .hero-motion h1 em { background-image: linear-gradient(100deg, #f2bccd, #e0bcdf 65%, #eccda7); }
+    .hero-motion .btn { background: #3b2e40; border-color: var(--field-line); color: var(--text); box-shadow: var(--night-glint); }
+    :is(.portrait-edition, .caption-kicker, .portrait-motion) { color: var(--text-muted); }
+    .portrait-caption p, .portrait-motion:hover { color: var(--accent); }
+    .portrait-zone { color: var(--text); }
+    .zone-label { background: #302737ed; border-color: var(--field-line); }
+    .portrait-zone:is(:hover, :focus-visible) .zone-label { background: #4b354b; color: var(--text); }
+    .portrait-error { color: var(--danger); }
+    .premios-checkout { background: var(--bg-elev); border-color: var(--line); }
+    .descuento-premio { color: var(--success); }
+    .film-world::after {
+      background: linear-gradient(90deg, #070e16e8, #10101b8a 55%, #1d14223d), linear-gradient(0deg, #090e17db, transparent 70%);
+    }
+    .story-stage, .brand-loader { background: #10151b; }
+    :focus-visible { outline-color: var(--accent); }
+  }
+
+  // El estudio conserva los tonos reales del maquillaje en su lienzo.
+  app-estudio {
+    :is(.tool-card, .challenge-card, .modes button, .studio-status, .result, .reward-grid article, .studio-product, .portrait-loading, .portrait-failure) {
+      background: var(--surface); border-color: var(--line); color: var(--text);
+    }
+    :is(.eyebrow, h1 em, .studio-stamp > span, .tool-tabs button.active, .free-note > span, .result > span, .reward-number) { color: var(--accent); }
+    :is(.challenge-card > p, .steps small, .reward-grid p, .tool-tabs button > span) { color: var(--text-muted); }
+    :is(.studio-stamp, .tool-tabs, .steps li > span) { border-color: var(--line); }
+    .tool-tabs button.active { border-bottom-color: var(--accent); }
+    :is(.primary, .finish-button, .modes button.selected) { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
+    :is(.primary, .finish-button):hover:not(:disabled) { background: #f4c9d7; }
+    :is(.save-actions button, .studio-product button, .portrait-failure button) { background: #3b2e40; border-color: var(--field-line); color: var(--text); }
+    .canvas-actions button:not(:disabled):hover { background: var(--surface); }
+    .swatch.active .color { box-shadow: 0 0 0 2px var(--accent); }
+    input[type=range] { accent-color: var(--accent); }
+    .alert { background: #442c32; border-color: #b58487; color: #ffcec1; }
+    .earned { background: #213c33; border-color: #577f6c; color: var(--success); }
+    .save-bar .storage-status { color: var(--success); }
+    progress, progress::-webkit-progress-bar { background: var(--line); }
+    progress::-webkit-progress-value { background: var(--accent); }
+    progress::-moz-progress-bar { background: var(--accent); }
+    :focus-visible { outline-color: var(--accent); }
+  }
+
+  // Los avisos pueden estar fuera de app-root.
+  .swal2-popup { background: var(--surface); color: var(--text); }
+  .swal2-title, .swal2-html-container { color: var(--text); }
 }
